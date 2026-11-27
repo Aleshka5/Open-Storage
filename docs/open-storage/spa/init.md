@@ -40,7 +40,7 @@ One shared component, `FileManager` (`src/components/FileManager/`), renders Fil
 
 ## Session and identity
 
-Theme and chrome follow the [brand book](../../brand-book/init.md). The store is the session cookie in [brand book §1](../../brand-book/init.md) ([ADR-0007](../../../adrs/7-theme-preference-is-a-session-cookie.md)). The header’s `Theme` control changes it without a reload. The thumb is one rounded glass square, [ADR-0006](../../../adrs/6-glass-thumb-is-a-rounded-square.md). Palettes live in `src/styles/theme.css`.
+Theme and chrome follow the [brand book](../../brand-book/init.md). The store is the session cookie in [brand book §1](../../brand-book/init.md) ([ADR-0007](../../../adrs/7-theme-preference-is-a-session-cookie.md)). The header’s `Theme` control changes it without a reload. The theme control is one glass dropdown, [ADR-0015](../../../adrs/15-theme-control-is-a-glass-dropdown.md). Palettes live in `src/styles/theme.css`.
 
 The SPA never sees a token.
 

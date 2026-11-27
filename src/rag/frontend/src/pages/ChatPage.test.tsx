@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resetChatStore } from "../stores/chatStore";
 import { resetSessionStore } from "../stores/sessionStore";
 import { ChatPage } from "./ChatPage";
@@ -13,10 +13,18 @@ const chat = {
 };
 
 describe("ChatPage", () => {
+  let setItem: ReturnType<typeof vi.spyOn>;
+
   beforeEach(() => {
     resetChatStore();
     resetSessionStore();
-    vi.spyOn(window.localStorage, "setItem");
+    // jsdom hands out a fresh Storage per environment; spy the prototype so
+    // window.localStorage.setItem is the mock itself.
+    setItem = vi.spyOn(Storage.prototype, "setItem");
+  });
+
+  afterEach(() => {
+    setItem.mockRestore();
   });
 
   it("loads chat history from the server rather than local storage", async () => {
@@ -64,7 +72,7 @@ describe("ChatPage", () => {
     expect(screen.getByText("Не найдено в документах.")).toBeTruthy();
     expect(screen.queryByText("The model is unavailable. Showing the passages that were found.")).toBeNull();
     expect(fetchMock.mock.calls.some((call) => String(call[0]).startsWith("/api/chats"))).toBe(true);
-    expect(window.localStorage.setItem).not.toHaveBeenCalled();
+    expect(setItem).not.toHaveBeenCalled();
   });
 
   it("shows the retrieval-only notice above source cards after reload", async () => {

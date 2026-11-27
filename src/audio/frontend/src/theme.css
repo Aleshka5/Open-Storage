@@ -1,6 +1,12 @@
 /* Palettes and type. Color and motion tokens are the brand book. A missing data-theme paints dark. */
 
 :root {
+
+  /* shape — soft shapes per ADR-0016. Circles stay circles. */
+  --radius-s: 8px;
+  --radius-m: 14px;
+  --radius-l: 18px;
+  --radius-pill: 999px;
   /* Surfaces */
   --paper: #1c1b19;
   --paper-raised: #2a2824;

@@ -36,7 +36,6 @@ function Mark() {
  */
 const services = [
   { label: 'Storage', href: 'https://storage.filenkov.store', service: 'storage' },
-  { label: 'Hermes', href: 'https://hermes.filenkov.store', service: null },
   { label: 'RAG', href: 'https://rag.filenkov.store', service: 'rag' },
   { label: 'Image', href: 'https://image.filenkov.store', service: 'image' },
 ] as const

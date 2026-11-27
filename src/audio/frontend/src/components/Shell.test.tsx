@@ -24,7 +24,7 @@ describe('Shell', () => {
     renderShell();
     expect(await screen.findByRole('link', { name: 'Sign in' })).toBeTruthy();
     expect(screen.getByText('Open this site through the hub. Audio does not handle sign-in.')).toBeTruthy();
-    expect(screen.getByRole('radiogroup', { name: 'Theme' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Theme: / })).toBeTruthy();
     const signIn = screen.getByRole('link', { name: 'Sign in' });
     expect(signIn.getAttribute('href')).toContain('https://filenkov.store/auth?return_to=');
   });

@@ -1,5 +1,5 @@
 Shared visual contract for every page.
-The interface language is English. Corners are square. A glass element is a rounded square. A service page has no drop shadow.
+The interface language is English. Shapes are soft: chrome takes the radii in [§Shape](#shape) ([ADR-0016](../../adrs/16-soft-shapes-replace-the-square-rule.md)); circles stay circles. A service page has no drop shadow.
 
 ---
 
@@ -27,7 +27,7 @@ The resolved theme is `light` or `dark` only. Set it on the document element bef
 
 Changing the theme does not reload the page. The cookie is a UI preference. It is not a credential. The page never stores a session in `localStorage` and does not write the theme there.
 
-The control sits in the header’s right slot. It is a segmented group of three radios, `role="radiogroup"`, accessible name `Theme`. Labels are `light`, `Dark`, and `System`. Each segment is at least `2.25rem` tall, square, with no shadow. Selection is one rounded square, not a glass on each label. It is one `Glass` from `@samasante/liquid-glass`, `2.25rem` tall, corner radius `12px`, as wide as the selected segment. The labels sit under it, so the rim refracts the letters. It translates with `transform`, and its width changes, over `--dur`. Its optics are [ADR-0006](../../adrs/6-glass-thumb-is-a-rounded-square.md). Its fill is `--paper-raised` at 10% opacity. It casts no drop shadow and takes no pointer events. `will-change: transform, width` applies only while that thumb moves. An unselected segment is transparent, its label is `--ink`, and its hover fill is `--chip`. Without `backdrop-filter`, the thumb’s fill is `--ink`, it sits under the label, and the selected label is `--paper`. Arrow keys move inside the group. At 620px the wordmark hides and this control stays.
+The control sits in the header’s right slot as one dropdown ([ADR-0015](../../adrs/15-theme-control-is-a-glass-dropdown.md)). The closed trigger is a button of at least `2.25rem` height, pill-rounded, showing the current label — `Light`, `Dark`, or `System` — and a caret; its accessible name is `Theme: <label>`. One `Glass` from `@samasante/liquid-glass` covers the trigger: radius `18px`, fill `--paper-raised` at 10%, optics unchanged from [ADR-0006](../../adrs/6-glass-thumb-is-a-rounded-square.md), `pointer-events: none`, no shadow. Clicking or Enter/Space/ArrowDown opens a menu under the trigger (`aria-haspopup="menu"`, `role="menu"`, items `role="menuitemradio"`) inside the same rounded shape; the selected item carries `--accent-text`, an item’s hover fill is `--chip`. Escape and an outside press close it and return focus to the trigger; ArrowUp/ArrowDown move inside the menu. Without `backdrop-filter`, the glass is solid `--ink` and the trigger label paints `--paper`. At 620px the wordmark hides and this control stays.
 
 Both palettes use the same token names. light copper text is `#8f4128`. Dark copper text is `#e0a181`. Do not mix them.
 
@@ -149,11 +149,28 @@ Border of `.btn` matches its fill. Hover and fill changes use `--dur-fast`.
 <div class="banner error">Could not save the change.</div>
 ```
 
-A toast uses those same two banners. It is `position: fixed`, square, with no shadow. Two toasts stack with `--s2` (`0.5rem`) between them. A toast stays clear of the primary control on that screen.
+A toast uses those same two banners. It is `position: fixed`, `--radius-l`, with no shadow. Two toasts stack with `--s2` (`0.5rem`) between them. A toast stays clear of the primary control on that screen.
 
 ### Fields and rows
 
-A field’s fill is `--paper`, its text is `--ink`, and its border is `1px solid var(--rule)`. A menu row is transparent with `--ink` text, and its hover fill is `--chip`. A raised panel is `--paper-raised` with a 1px `--rule`.
+A field’s fill is `--paper`, its text is `--ink`, and its border is `1px solid var(--rule)`. A menu row is transparent with `--ink` text, and its hover fill is `--chip`. A raised panel is `--paper-raised` with a 1px `--rule`. Fields, buttons, and selects take `--radius-m`; panels, tables, banners, menus, and bubbles take `--radius-l`; chips and search fields take `--radius-pill`.
+
+---
+
+## Shape
+
+Radii come from tokens, not literals ([ADR-0016](../../adrs/16-soft-shapes-replace-the-square-rule.md)):
+
+| Token | Value | Used by |
+|---|---|---|
+| `--radius-s` | `8px` | inline code, small insets |
+| `--radius-m` | `14px` | buttons, inputs, selects, menu items |
+| `--radius-l` | `18px` | panels, table wraps, banners, menus, chat bubble, overlays |
+| `--radius-pill` | `999px` | chips, switches, search field, the theme trigger |
+
+Circles stay circles (`50%`): the owl, spine dots, switch knobs. The glass keeps its own radius per
+[ADR-0015](../../adrs/15-theme-control-is-a-glass-dropdown.md). No drop shadows were introduced; the
+no-shadow rule stands.
 
 ---
 

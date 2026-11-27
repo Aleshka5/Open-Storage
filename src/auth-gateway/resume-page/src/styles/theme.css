@@ -49,6 +49,7 @@ select,
 textarea {
   background: var(--paper);
   color: var(--ink);
+  border-radius: var(--radius-m);
 }
 
 .btn {
@@ -56,6 +57,7 @@ textarea {
   align-items: center;
   justify-content: center;
   gap: var(--s3);
+  border-radius: var(--radius-m);
   border: 1px solid var(--ink);
   background: var(--ink);
   color: var(--paper);
@@ -103,6 +105,7 @@ textarea {
 
 .banner {
   padding: var(--s3) var(--s4);
+  border-radius: var(--radius-l);
   border: 1px solid var(--rule);
   background: var(--chip);
   color: var(--ink);

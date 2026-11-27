@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted. Supersedes the circle and the fixed width in [ADR-0005](5-glass-thumb-is-a-circle.md). The package and the single thumb stay.
+Superseded by [ADR-0015](15-theme-control-is-a-glass-dropdown.md): the control is a glass dropdown now. It had superseded the circle and the fixed width in [ADR-0005](5-glass-thumb-is-a-circle.md).
 
 ## Decision
 

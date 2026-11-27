@@ -81,6 +81,11 @@
 }
 
 :root {
+  /* shape — soft shapes per ADR-0016. Circles stay circles. */
+  --radius-s: 8px;
+  --radius-m: 14px;
+  --radius-l: 18px;
+  --radius-pill: 999px;
   --serif: 'Fraunces', 'Fraunces Fallback', 'Iowan Old Style', 'Palatino Linotype', serif;
   --sans: 'Public Sans', 'Public Sans Fallback', system-ui, 'Segoe UI', sans-serif;
 
@@ -156,13 +161,13 @@ select,
 input,
 textarea {
   font: inherit;
-  border-radius: 0;
+  border-radius: var(--radius-m);
 }
 
 :focus-visible {
   outline: 2px solid var(--accent-text);
   outline-offset: 2px;
-  border-radius: 1px;
+  border-radius: var(--radius-s);
 }
 
 h1,
@@ -707,6 +712,7 @@ h3 { font-size: var(--step-2); }
   align-items: center;
   justify-content: center;
   gap: var(--s3);
+  border-radius: var(--radius-m);
   border: 1px solid var(--ink);
   background: var(--ink);
   color: var(--paper);
@@ -772,6 +778,7 @@ h3 { font-size: var(--step-2); }
 
 .banner {
   padding: var(--s3) var(--s4);
+  border-radius: var(--radius-l);
   border: 1px solid var(--rule);
   background: var(--chip);
   color: var(--ink);
@@ -795,8 +802,25 @@ h3 { font-size: var(--step-2); }
 
 .table-wrap {
   overflow-x: auto;
+  border-radius: var(--radius-l);
   border: 1px solid var(--rule);
   background: var(--paper-raised);
+}
+
+.table-wrap thead tr:first-child th:first-child {
+  border-start-start-radius: var(--radius-l);
+}
+
+.table-wrap thead tr:first-child th:last-child {
+  border-start-end-radius: var(--radius-l);
+}
+
+.table-wrap tbody tr:last-child td:first-child {
+  border-end-start-radius: var(--radius-l);
+}
+
+.table-wrap tbody tr:last-child td:last-child {
+  border-end-end-radius: var(--radius-l);
 }
 
 table {
@@ -896,7 +920,7 @@ select {
   background: var(--paper);
   border: 1px solid var(--rule);
   color: var(--ink);
-  border-radius: 0;
+  border-radius: var(--radius-m);
 }
 
 .field input,
@@ -1181,6 +1205,7 @@ p.empty,
 
 .surface {
   background: var(--paper-raised);
+  border-radius: var(--radius-l);
   border: 1px solid var(--rule);
   min-width: 0;
 }
@@ -1304,7 +1329,7 @@ p.empty,
 .dropzone:focus-within {
   outline: 2px solid var(--accent-text);
   outline-offset: 2px;
-  border-radius: 1px;
+  border-radius: var(--radius-s);
 }
 
 .dropzone-title {

@@ -1,5 +1,6 @@
 .panel {
   background: var(--paper-raised);
+  border-radius: var(--radius-l);
   border: 1px solid var(--rule);
   padding: var(--s6);
   max-width: 28rem;
@@ -30,8 +31,25 @@
 
 .table-wrap {
   overflow-x: auto;
+  border-radius: var(--radius-l);
   border: 1px solid var(--rule);
   background: var(--paper-raised);
+}
+
+.table-wrap thead tr:first-child th:first-child {
+  border-start-start-radius: var(--radius-l);
+}
+
+.table-wrap thead tr:first-child th:last-child {
+  border-start-end-radius: var(--radius-l);
+}
+
+.table-wrap tbody tr:last-child td:first-child {
+  border-end-start-radius: var(--radius-l);
+}
+
+.table-wrap tbody tr:last-child td:last-child {
+  border-end-end-radius: var(--radius-l);
 }
 
 table {
@@ -73,6 +91,7 @@ select.status-blocked {
 
 select {
   background: var(--paper);
+  border-radius: var(--radius-m);
   border: 1px solid var(--rule);
   color: var(--ink);
   padding: var(--s1) var(--s2);
@@ -117,6 +136,7 @@ button:disabled {
   flex: 1 1 18rem;
   min-width: 12rem;
   padding: var(--s2) var(--s3);
+  border-radius: var(--radius-pill);
   border: 1px solid var(--rule);
   background: var(--paper);
   color: var(--ink);
@@ -126,6 +146,7 @@ button:disabled {
 .segmented {
   display: inline-flex;
   gap: var(--s1);
+  border-radius: var(--radius-pill);
 }
 
 .services-memory {
@@ -149,6 +170,7 @@ button:disabled {
   width: 2.5rem;
   height: 1.4rem;
   margin: 0;
+  border-radius: var(--radius-pill);
   border: 1px solid var(--rule);
   background: var(--chip);
   cursor: pointer;
@@ -163,6 +185,7 @@ button:disabled {
   left: 2px;
   width: calc(1.4rem - 6px);
   height: calc(1.4rem - 6px);
+  border-radius: 50%;
   background: var(--paper-raised);
   border: 1px solid var(--rule);
   transition: transform var(--dur-fast) var(--ease);

@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -67,7 +67,6 @@ describe('Layout', () => {
 
     for (const [label, href] of [
       ['Storage', 'https://storage.filenkov.store'],
-      ['Hermes', 'https://hermes.filenkov.store'],
       ['RAG', 'https://rag.filenkov.store'],
     ]) {
       const link = screen.getByRole('link', { name: new RegExp(`^${label}`) })
@@ -120,9 +119,6 @@ describe('Layout', () => {
     const rag = screen.getByRole('link', { name: /^RAG/ })
     expect(rag).toHaveAttribute('title', 'Access not granted')
     expect(rag).toHaveAttribute('href', 'https://rag.filenkov.store')
-
-    // signed in is enough for Hermes, which has no per-service roles.
-    expect(screen.getByRole('link', { name: 'Hermes' })).not.toHaveAttribute('title')
 
     expect(screen.queryByRole('link', { name: 'Admin' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /^Image/ })).not.toBeInTheDocument()
@@ -199,36 +195,32 @@ describe('Layout', () => {
     expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' })
   })
 
-  it('names the theme control and keeps the three labels', async () => {
+  it('names the theme control as a dropdown with one glass pill', async () => {
     stubSession(null)
     renderLayout()
-    const group = await screen.findByRole('radiogroup', { name: 'Theme' })
-    const light = screen.getByRole('radio', { name: 'light' })
-    const dark = screen.getByRole('radio', { name: 'Dark' })
-    const system = screen.getByRole('radio', { name: 'System' })
-    expect(group).toContainElement(light)
-    expect(group).toContainElement(dark)
-    expect(group).toContainElement(system)
-    expect(group.querySelector('.theme-thumb')).not.toBeNull()
-    await waitFor(() => expect(group.querySelector('[data-liquid-glass="material"]')).not.toBeNull())
-    expect(group.querySelectorAll('[data-liquid-glass]')).toHaveLength(1)
-    expect(dark).toBeChecked()
+    const trigger = await screen.findByRole('button', { name: 'Theme: Dark' })
+    expect(trigger).toHaveAttribute('aria-haspopup', 'menu')
+    expect(trigger).toHaveAttribute('aria-expanded', 'false')
+    await waitFor(() => expect(trigger.parentElement?.querySelector('[data-liquid-glass="material"]')).not.toBeNull())
+    expect(trigger.parentElement?.querySelectorAll('[data-liquid-glass]')).toHaveLength(1)
 
-    await userEvent.click(light)
-    expect(light).toBeChecked()
+    await userEvent.click(trigger)
+    expect(trigger).toHaveAttribute('aria-expanded', 'true')
+    const menu = screen.getByRole('menu', { name: 'Theme' })
+    const items = within(menu).getAllByRole('menuitemradio')
+    expect(items.map((item) => item.textContent)).toEqual(['Light', 'Dark', 'System'])
+    expect(items[1]).toHaveAttribute('aria-checked', 'true')
+
+    await userEvent.click(items[0])
     expect(document.cookie).toContain('theme.preference=light')
     expect(localStorage.getItem('theme.preference')).toBeNull()
     expect(document.documentElement.dataset.theme).toBe('light')
     expect(document.documentElement.style.colorScheme).toBe('light')
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Theme: Light' })).toBeInTheDocument()
 
-    light.focus()
-    await userEvent.keyboard('{ArrowRight}')
-    expect(dark).toBeChecked()
-    await userEvent.keyboard('{ArrowRight}')
-    expect(system).toBeChecked()
-    expect(document.cookie).toContain('theme.preference=system')
-    expect(localStorage.getItem('theme.preference')).toBeNull()
-    expect(document.documentElement.dataset.theme).not.toBe('system')
+    await userEvent.keyboard('{Escape}')
+    expect(screen.getByRole('button', { name: 'Theme: Light' })).toHaveAttribute('aria-expanded', 'false')
   })
 
   it('points the wordmark at the hub and stays in the app on that origin', async () => {

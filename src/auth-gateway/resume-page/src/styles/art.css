@@ -46,6 +46,7 @@ button, so the clip keeps its own aspect and the button stays square: */
   width: 100%;
   aspect-ratio: 1;
   padding: var(--s3);
+  border-radius: var(--radius-l);
   border: 1px solid var(--rule);
   background: var(--paper-raised);
   cursor: zoom-in;
@@ -91,6 +92,7 @@ button, so the clip keeps its own aspect and the button stays square: */
 .art-overlay img {
   max-width: min(720px, 92vw);
   max-height: 76vh;
+  border-radius: var(--radius-l);
   background: var(--paper-raised);
 }
 

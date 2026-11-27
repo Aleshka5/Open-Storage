@@ -1,6 +1,12 @@
 :root {
   /* Color and motion live in theme.css. */
 
+  /* shape — soft shapes per ADR-0016. Circles stay circles. */
+  --radius-s: 8px;
+  --radius-m: 14px;
+  --radius-l: 18px;
+  --radius-pill: 999px;
+
   /* type */
   --serif: 'Fraunces', 'Fraunces Fallback', 'Iowan Old Style', 'Palatino Linotype', serif;
   --sans: 'Public Sans', 'Public Sans Fallback', system-ui, 'Segoe UI', sans-serif;

@@ -170,12 +170,14 @@
 
 .surface {
   background: var(--paper-raised);
+  border-radius: var(--radius-l);
   border: 1px solid var(--rule);
   padding: var(--s4);
 }
 
 .surface-tight {
   background: var(--paper-raised);
+  border-radius: var(--radius-l);
   border: 1px solid var(--rule);
   padding: var(--s3) var(--s4);
 }
@@ -210,7 +212,7 @@
   background: var(--paper);
   border: 1px solid var(--rule);
   color: var(--ink);
-  border-radius: 0;
+  border-radius: var(--radius-m);
   padding: var(--s2) var(--s3);
   width: 100%;
 }

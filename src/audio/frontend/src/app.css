@@ -60,7 +60,7 @@ button {
   background: transparent;
   color: var(--ink);
   border: 1px solid transparent;
-  border-radius: 0;
+  border-radius: var(--radius-m);
   padding: 0;
 }
 
@@ -70,13 +70,13 @@ select {
   background: var(--paper);
   color: var(--ink);
   border: 1px solid var(--rule);
-  border-radius: 0;
+  border-radius: var(--radius-m);
 }
 
 :focus-visible {
   outline: 2px solid var(--accent-text);
   outline-offset: 2px;
-  border-radius: 1px;
+  border-radius: var(--radius-s);
 }
 
 .shell {
@@ -521,7 +521,7 @@ select {
   background: var(--paper-raised);
   border: 1px solid var(--rule);
   max-width: 88%;
-  border-radius: 0;
+  border-radius: var(--radius-l);
   color: var(--ink);
   transition:
     transform var(--dur-fast) var(--ease),

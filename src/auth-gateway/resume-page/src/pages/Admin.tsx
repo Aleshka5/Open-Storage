@@ -175,9 +175,6 @@ function ServicesSection() {
           <h2 id="services-heading">Services</h2>
         </div>
       </div>
-      <p className="muted admin-lead">
-        Model services on this host. Pick where each one runs — the switch applies in place.
-      </p>
       {memory ? (
         <p className="muted services-memory">
           <span>{memory.ram}</span>
@@ -443,16 +440,6 @@ export function Admin() {
 
   return (
     <>
-      <div className="admin-head">
-        <div>
-          <p className="kicker">Admin</p>
-          <h1>Directory</h1>
-        </div>
-      </div>
-      <p className="muted admin-lead">
-        Every account in the realm. A level applies on the next request; disabling signs the account
-        out.
-      </p>
       {actionError ? <div className="banner error">{actionError}</div> : null}
       {listState === 'loading' ? <p className="empty">Loading directory…</p> : null}
       {listState === 'error' ? (

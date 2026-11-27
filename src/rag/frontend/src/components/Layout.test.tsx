@@ -21,7 +21,7 @@ describe("Layout", () => {
     expect(screen.getByRole("link", { name: "Sign in" }).getAttribute("href")).toContain(
       "https://filenkov.store/auth?return_to=",
     );
-    expect(screen.getByRole("radiogroup", { name: "Theme" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Theme: / })).toBeTruthy();
     expect(screen.getByText("Filenkov · Documents")).toBeTruthy();
   });
 });

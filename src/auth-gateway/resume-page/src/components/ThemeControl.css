@@ -1,48 +1,102 @@
-/* Selection is one rounded square. The label sits under it. The segment stays square. */
+/* The trigger is one glass pill; the open menu hangs under it inside the same
+   rounded shape. ADR-0015 replaced the sliding thumb (ADR-0006). */
 
-.theme-switch {
+.theme-dropdown {
   position: relative;
+  display: inline-flex;
 }
 
-.theme-thumb {
+.theme-glass {
   position: absolute;
-  z-index: 1;
+  z-index: 0;
   top: 0;
   left: 0;
   box-sizing: border-box;
-  height: 2.25rem;
-  border-radius: 12px;
+  border-radius: var(--radius-l);
   background: color-mix(in srgb, var(--paper-raised) 10%, transparent);
   pointer-events: none;
-  transition: transform var(--dur) var(--ease), width var(--dur) var(--ease);
 }
 
-.theme-thumb-face {
+.theme-glass-face {
   display: block;
   width: 100%;
   height: 100%;
 }
 
-.theme-thumb.is-moving {
-  will-change: transform, width;
+.theme-trigger {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: 2.25rem;
+  padding: 0 var(--s3);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--step--1);
+  font-weight: 600;
+  box-shadow: none;
 }
 
-.theme-switch-instant .theme-thumb {
-  transition: none;
+.theme-caret {
+  width: 12px;
+  height: 12px;
+  flex: none;
+  transition: transform var(--dur-fast) var(--ease);
+}
+
+[data-open='true'] .theme-caret {
+  transform: rotate(180deg);
+}
+
+.theme-menu {
+  position: absolute;
+  z-index: 2;
+  top: calc(100% + var(--s1));
+  right: 0;
+  margin: 0;
+  padding: var(--s1);
+  list-style: none;
+  min-width: 100%;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-l);
+  background: color-mix(in srgb, var(--paper-raised) 92%, transparent);
+}
+
+.theme-option {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: var(--s2) var(--s3);
+  border: 0;
+  border-radius: var(--radius-m);
+  background: var(--paper);
+  color: var(--ink);
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--step--1);
+  font-weight: 600;
+}
+
+.theme-option:hover {
+  background: var(--chip);
+}
+
+.theme-option.is-selected {
+  color: var(--accent-text);
 }
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .theme-thumb {
-    z-index: 0;
+  .theme-glass {
     background: var(--ink);
   }
 
-  .theme-segment {
+  .theme-trigger {
     z-index: 1;
-  }
-
-  .theme-segment:has(:checked),
-  .theme-segment:has(:checked):hover {
     color: var(--paper);
   }
 }

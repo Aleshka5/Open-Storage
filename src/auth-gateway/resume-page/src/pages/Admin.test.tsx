@@ -123,7 +123,7 @@ describe('Admin', () => {
     stubAdmin()
     renderAdmin()
 
-    expect(await screen.findByRole('heading', { name: 'Directory' })).toBeInTheDocument()
+    expect(await screen.findByRole('table', { name: 'Directory' })).toBeInTheDocument()
     expect(await screen.findByText('ann@example.com')).toBeInTheDocument()
     expect(screen.getByText('boss@example.com')).toBeInTheDocument()
     expect(headerNames()).toEqual(['Email', 'Name', 'Enabled', 'Admin', 'Storage', 'Image', 'RAG', 'Audio'])

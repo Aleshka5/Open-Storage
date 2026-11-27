@@ -12,6 +12,7 @@
   width: min(380px, calc(100vw - 32px));
   display: flex;
   flex-direction: column;
+  border-radius: var(--radius-l);
   border: 1px solid var(--rule);
   background: var(--paper-raised);
   color: var(--ink);
@@ -109,6 +110,7 @@
 }
 
 .owl-chat-code {
+  border-radius: var(--radius-s);
   padding: 0.1em 0.35em;
   background: var(--paper);
   color: var(--ink);
@@ -121,6 +123,7 @@
 .owl-chat-pre {
   margin: 0 0 var(--s3);
   padding: var(--s3);
+  border-radius: var(--radius-m);
   border: 1px solid var(--rule);
   background: var(--paper);
   color: var(--ink);
@@ -191,6 +194,7 @@
   width: 100%;
   resize: none;
   padding: var(--s3);
+  border-radius: var(--radius-m);
   border: 1px solid var(--rule);
   background: var(--paper);
   color: var(--ink);

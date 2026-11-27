@@ -75,6 +75,7 @@
 }
 
 .a-chips li {
+  border-radius: var(--radius-pill);
   background: var(--chip);
   border: 1px solid var(--rule);
   padding: 0.1rem 0.5rem;
