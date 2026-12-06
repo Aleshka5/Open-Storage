@@ -24,7 +24,7 @@ Every host on `filenkov.store` enters through the proxy. The gateway authenticat
  - demo: frontend
     - Description: The infrastructure map. One static page on `demo_network`. The gateway is the only inbound path.
     - Detail inside the block: [demo/init.md](demo/init.md).
- - llm: qwen38 (llama.cpp), litellm-proxy-server
+ - llm: qwen4 (llama.cpp), litellm-proxy-server
     - Description: The chat model tandem. The router answers every OpenAI-compatible call in the system — products and the gateway's own owl chat included — and forwards each model group to its server by name on `common_network`. Its bookkeeping is the `common` Postgres (`db_litellm`). The gateway reaches the router as `litellm-proxy-server:4000`; the proxy serves `lite-llm.` itself.
     - Detail inside the block: [llm/init.md](llm/init.md).
 
@@ -44,7 +44,7 @@ flowchart TB
   RG["rag:<br/>rag-edge and the stack behind it"]
   AU["audio:<br/>audio-api, frontend, workers, qdrant"]
   DM["demo:<br/>frontend"]
-  LM["llm:<br/>qwen38, litellm-proxy-server"]
+  LM["llm:<br/>qwen4, litellm-proxy-server"]
   CM["common:<br/>postgres, redis, minio, rabbitmq, mongo"]
   HM("hermes<br/>host 127.0.0.1:9119<br/>no SSO, LAN only")
 
@@ -60,7 +60,7 @@ flowchart TB
   RG -->|"mongo, minio, rabbit"| CM
   AU -->|"mongo, minio, rabbit, redis"| CM
   AG -->|"owl chat, litellm-proxy-server:4000"| LM
-  LM -->|"api_base qwen38:4001"| LM
+  LM -->|"api_base qwen4:4001"| LM
   LM -->|"db_litellm"| CM
   G -->|"redirect_uri"| AG
 ```

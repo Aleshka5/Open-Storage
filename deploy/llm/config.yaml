@@ -1,8 +1,9 @@
 model_list:
-  - model_name: qwen3.8
+  # ADR-0017: Qwen4-35B-A3B replaces the dense qwen3.8 server.
+  - model_name: qwen4
     litellm_params:
       model: openai/custom
-      api_base: http://qwen38:4001
+      api_base: http://qwen4:4001
       api_key: os.environ/LLM_API_KEY
   - model_name: qwen3.6
     litellm_params:

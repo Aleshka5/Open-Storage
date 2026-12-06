@@ -14,3 +14,5 @@
 - ([14-demo-namespace.md](14-demo-namespace.md)) - The infrastructure map is the `demo` namespace: one static page on `demo_network`, host `demo.filenkov.store`, session at the gateway.
 - ([15-theme-control-is-a-glass-dropdown.md](15-theme-control-is-a-glass-dropdown.md)) - The theme control is one glass pill that opens a menu, not three radios under a sliding thumb; supersedes [ADR-0006](6-glass-thumb-is-a-rounded-square.md).
 - ([16-soft-shapes-replace-the-square-rule.md](16-soft-shapes-replace-the-square-rule.md)) - Chrome takes token radii (`--radius-s/m/l/pill`) instead of square corners; circles stay circles and the no-shadow rule stands.
+- ([17-qwen4-replaces-qwen38.md](17-qwen4-replaces-qwen38.md)) - Qwen4-35B-A3B `UD-Q4_K_M` replaces the dense qwen3.8 server in `llm`: container `qwen4`, DNS `qwen4:4001`, router group `qwen4`, engram table in system RAM, 32768 context.
+
