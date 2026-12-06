@@ -29,6 +29,11 @@ A Qwen4 quant in that repository is two shards. Shard 1 of 2 holds the model, 23
 The serving flags are [ADR-0018](../../adrs/18-qwen4-context-and-kv.md): 524288 context, `--parallel 1`, `-fa on`, `-ctk q4_0 -ctv q4_0`. The hybrid architecture puts attention in 10 of 41 layers, so the KV cache costs 5 KiB per token at `q4_0` and the whole 524288 depth takes 2.7 GB. That configuration uses 28861 MiB of the card and answers at about 30 t/s.
 
 `--reasoning` is not set, so the server keeps the model's default: thinking on, `reasoning_effort=high`. A consumer that wants no thoughts passes `reasoning_effort=off` per request. Passing it at server start does not work: the chat template raises `Conflicting thinking settings` on every request that asks for no thinking, and the request fails with a 500.
+
+The router holds keep-alive connections to `qwen4:4001` and does not re-resolve the name when the server is recreated: restart `litellm-proxy-server` after any `qwen4` recreation, or every completion fails with a 500 `Connection error` while the server is healthy. The failure and its diagnosis are in [ADR-0018](../../adrs/18-qwen4-context-and-kv.md).
+
+The server serves text and images. The vision projector is `mmproj-F16.gguf`, a `qwen3vl_merger` CLIP encoder with 27 blocks and 768 px input; there is no audio encoder, so speech needs the `audio` namespace's ASR in front of it. Video is sent as `video_url` in the API and has no separate encoder: the request carries frames. `--image-max-tokens` is unset, so an image is capped at 2116 tokens, below the 4096 the model supports.
+
 `config.yaml` maps a public model name to a server. The router resolves each `api_base` on `common_network`, so the name in that file has to be a container name on that network. `qwen3.6` names `qwen36:4002`; no such container runs, so that model group fails with a connection error until one joins the network.
 
 ## Env

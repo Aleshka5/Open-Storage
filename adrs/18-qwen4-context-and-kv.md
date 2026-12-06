@@ -61,3 +61,6 @@ Start takes about 55 s to listen and a further 30 s to answer; the healthcheck s
 `q4_0` KV is the setting most likely to be regretted, and it is invisible in output until it is not. If a consumer reports lost detail on long documents, `-ctk q8_0 -ctv q8_0` at 262144 context is the measured fallback: 27659 MiB, 16.9 t/s.
 
 The MTP draft file stays on disk and unused. A later llama.cpp build with a cheaper draft, or a second card, reopens the comparison.
+
+The router must be restarted whenever `qwen4` is recreated. LiteLLM opens keep-alive connections to `qwen4:4001` at start and does not re-resolve the name when the server container is replaced; every completion then fails with `OpenAIException - Connection error` and a 500 at the router while `qwen4` answers `{"status":"ok"}` and a direct `curl` from the router container returns 200. DNS and TCP from the router are fine at the same time, which is what makes the failure look like a credential or network fault. Restarting `litellm-proxy-server` clears it. A `podman compose restart qwen4` does not, because it keeps the address; a `podman rm` plus `up` does not either, because the router is not restarted with it.
+
