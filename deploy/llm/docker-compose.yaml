@@ -12,6 +12,13 @@ services:
   # Qwen4-35B-A3B ships as two shards: 1 of 2 holds the model, 2 of 2 holds
   # only the per-layer n-gram table. The table is kept in system RAM by
   # --override-tensor, which is what makes 23.66 GB of weights fit the card.
+  #
+  # Measured on the host V100 32 GB (ADR-0018):
+  #   524288 ctx, q4_0 KV, one slot  -> 28861 MiB VRAM, ~30 t/s generation
+  #   262144 ctx, q8_0 KV, one slot  -> 27659 MiB, ~17 t/s
+  #   262144 ctx, q8_0 KV + MTP      -> 30849 MiB, ~15 t/s on real prompts
+  # The MTP draft is not loaded: on real prompts its gain did not repay the
+  # 3.2 GB it costs, and at 524288 it does not fit beside the KV cache.
   qwen4:
     image: ghcr.io/ggml-org/llama.cpp:server-cuda12
     container_name: qwen4
@@ -23,8 +30,11 @@ services:
     command: ["--model", "/models/Qwen4-35B-A3B/UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf",
               "--mmproj", "/models/Qwen4-35B-A3B/mmproj-F16.gguf",
               "--override-tensor", "per_layer_token_embd=CPU",
-              "--reasoning", "auto",
-              "--ctx-size", "32768",
+              "--ctx-size", "524288",
+              "--parallel", "1",
+              "-fa", "on",
+              "-ctk", "q4_0",
+              "-ctv", "q4_0",
               "--port", "4001",
               "--host", "0.0.0.0",
               "--api-key", "${LLM_API_KEY}",
@@ -39,7 +49,7 @@ services:
       interval: 15s
       timeout: 5s
       retries: 10
-      start_period: 180s
+      start_period: 240s
 
   # OpenAI-compatible router. Reads config.yaml beside this file.
   litellm-proxy:

@@ -22,12 +22,13 @@ A Qwen4 quant in that repository is two shards. Shard 1 of 2 holds the model, 23
 | `UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf` | 23.66 GB | weights, on the card |
 | `UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00002-of-00002.gguf` | 11.52 GB | n-gram table, in system RAM |
 | `mmproj-F16.gguf` | 0.90 GB | vision projector |
-| `MTP/mtp-Qwen4-35B-A3B-Q8_0.gguf` | 2.01 GB | MTP draft, not loaded |
+| `MTP/mtp-Qwen4-35B-A3B-Q8_0.gguf` | 2.01 GB | MTP draft, on disk, not loaded |
 
-`--override-tensor per_layer_token_embd=CPU` keeps the table out of VRAM: the card holds 23.66 GB of weights plus KV cache at 32768 context, not 35.18 GB. Moving the table to RAM costs host RAM, not throughput, because it is read per token.
+`--override-tensor per_layer_token_embd=CPU` keeps the table out of VRAM: the card holds 23.66 GB of weights plus KV cache, not 35.18 GB. Moving the table to RAM costs host RAM, not throughput, because it is read per token.
 
-`--reasoning auto` leaves the model's own default: thinking on, `reasoning_effort=high`. A consumer asks for `reasoning_effort=off` per request when it wants no thoughts.
+The serving flags are [ADR-0018](../../adrs/18-qwen4-context-and-kv.md): 524288 context, `--parallel 1`, `-fa on`, `-ctk q4_0 -ctv q4_0`. The hybrid architecture puts attention in 10 of 41 layers, so the KV cache costs 5 KiB per token at `q4_0` and the whole 524288 depth takes 2.7 GB. That configuration uses 28861 MiB of the card and answers at about 30 t/s.
 
+`--reasoning` is not set, so the server keeps the model's default: thinking on, `reasoning_effort=high`. A consumer that wants no thoughts passes `reasoning_effort=off` per request. Passing it at server start does not work: the chat template raises `Conflicting thinking settings` on every request that asks for no thinking, and the request fails with a 500.
 `config.yaml` maps a public model name to a server. The router resolves each `api_base` on `common_network`, so the name in that file has to be a container name on that network. `qwen3.6` names `qwen36:4002`; no such container runs, so that model group fails with a connection error until one joins the network.
 
 ## Env
