@@ -1,0 +1,80 @@
+name: image
+
+# The image namespace. Entry point: `cd deploy/image && make up`.
+# Decision: adrs/19-image-namespace.md.
+# Published image: docs/images.md. One web image, three processes.
+# Mongo database qimg, MinIO bucket qimg-images, and RabbitMQ exchange qimg
+# (queues qimg.intake and qimg.gen) are the common namespace on common_network.
+# qwen-inference stays on models_network, started by Switch-Service. This file
+# does not start it and does not request a GPU.
+# The archive is MinIO. This file declares no volume, so it does not attach
+# the previous stack's data. The namespace starts empty.
+
+networks:
+  # Created here. The gateway joins it later as external.
+  image_network:
+    name: image_network
+  common_network:
+    external: true
+    name: common_network
+  models_network:
+    external: true
+    name: models_network
+
+x-data-env: &data-env
+  MONGO_URL: mongodb://mongo:27017
+  MONGO_DB: qimg
+  RABBIT_URL: ${RABBIT_URL:?RABBIT_URL is required}
+  MINIO_ENDPOINT: minio:9000
+  MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:?MINIO_ACCESS_KEY is required}
+  MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:?MINIO_SECRET_KEY is required}
+  MINIO_BUCKET: qimg-images
+  MINIO_SECURE: ${MINIO_SECURE:-false}
+  SETTINGS_SECRET: ${SETTINGS_SECRET:?SETTINGS_SECRET is required}
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+
+services:
+  qwen-image:
+    build:
+      context: ../../src/image/qwen-image
+      # Relative to the context. podman-compose joins this onto the context path.
+      dockerfile: ../../../deploy/image/qwen-image/Dockerfile
+    image: ${REGISTRY:?REGISTRY is required}/image/qwen-image:${IMAGE_TAG:-latest}
+    container_name: qwen-image
+    env_file: .env
+    restart: unless-stopped
+    environment:
+      <<: *data-env
+      INFERENCE_URL: http://qwen-inference:8010
+    networks:
+      - image_network
+      - common_network
+      - models_network
+
+  qimg-processor:
+    image: ${REGISTRY:?REGISTRY is required}/image/qwen-image:${IMAGE_TAG:-latest}
+    container_name: qimg-processor
+    env_file: .env
+    restart: unless-stopped
+    command: ["python", "-m", "qimg.processor"]
+    healthcheck:
+      disable: true
+    environment:
+      <<: *data-env
+    networks:
+      - common_network
+
+  qimg-orchestrator:
+    image: ${REGISTRY:?REGISTRY is required}/image/qwen-image:${IMAGE_TAG:-latest}
+    container_name: qimg-orchestrator
+    env_file: .env
+    restart: unless-stopped
+    command: ["python", "-m", "qimg.orchestrator"]
+    healthcheck:
+      disable: true
+    environment:
+      <<: *data-env
+      INFERENCE_URL: http://qwen-inference:8010
+    networks:
+      - common_network
+      - models_network

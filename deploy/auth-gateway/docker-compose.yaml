@@ -11,7 +11,8 @@ networks:
     name: open_network
   # Product networks, named by the gateway's upstreams. An extra network is extra
   # attack surface, so the gateway joins only these.
-  models_network:
+  # Created by the image namespace. The gateway reaches qwen-image:8000 here.
+  image_network:
     external: true
   # Created by the rag namespace. See ADR-0009 and ADR-0011.
   rag_network:
@@ -64,7 +65,7 @@ services:
         condition: service_started
     networks:
       - open_network
-      - models_network
+      - image_network
       - rag_network
       - audio_network
       - demo_network

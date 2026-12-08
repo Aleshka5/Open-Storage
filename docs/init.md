@@ -21,6 +21,9 @@ Every host on `filenkov.store` enters through the proxy. The gateway authenticat
  - audio: audio-api, diarizer, asr-worker, frontend, qdrant
     - Description: A recording becomes a phrase chat, and a voice note is recognized as speech happens. The gateway is the only inbound path and joins `audio_network`. Mongo, MinIO, RabbitMQ and the Redis GPU lease are the [common](common/init.md) services; Qdrant stays here.
     - Detail inside the block: [audio/init.md](audio/init.md). The host and the upstreams are [upstreams](auth-gateway/external-contracts/upstreams.md).
+ - image: qwen-image, qimg-processor, qimg-orchestrator
+    - Description: The image product. `qwen-image` is the only inbound path and joins `image_network`. Mongo, MinIO and RabbitMQ are the [common](common/init.md) services. `qwen-inference` stays outside the block, on `models_network`.
+    - Detail inside the block: [image/init.md](image/init.md). The gateway is [gateway](auth-gateway/gateway/init.md).
  - demo: frontend
     - Description: The infrastructure map. One static page on `demo_network`. The gateway is the only inbound path.
     - Detail inside the block: [demo/init.md](demo/init.md).
@@ -43,10 +46,12 @@ flowchart TB
   OS["open-storage:<br/>app"]
   RG["rag:<br/>rag-edge and the stack behind it"]
   AU["audio:<br/>audio-api, frontend, workers, qdrant"]
+  IM(["image:<br/>qwen-image, qimg-processor, qimg-orchestrator"])
   DM["demo:<br/>frontend"]
   LM["llm:<br/>qwen4, litellm-proxy-server"]
   CM["common:<br/>postgres, redis, minio, rabbitmq, mongo"]
   HM("hermes<br/>host 127.0.0.1:9119<br/>no SSO, LAN only")
+  QI["qwen-inference"]
 
   W -->|"TLS 443"| AG
   V -->|"TLS 443"| AG
@@ -55,10 +60,13 @@ flowchart TB
   AG -->|"storage host, app:8000"| OS
   AG -->|"rag host, rag-edge:8080"| RG
   AG -->|"audio host, audio-api:8000 and frontend:80"| AU
+  AG -->|"image host, qwen-image:8000"| IM
   AG -->|"demo host, demo:80"| DM
   OS -->|"SQL :5432, redis :6379, S3 :9000"| CM
   RG -->|"mongo, minio, rabbit"| CM
   AU -->|"mongo, minio, rabbit, redis"| CM
+  IM -->|"mongo, minio, rabbit"| CM
+  IM -.->|"qwen-inference:8010"| QI
   AG -->|"owl chat, litellm-proxy-server:4000"| LM
   LM -->|"api_base qwen4:4001"| LM
   LM -->|"db_litellm"| CM

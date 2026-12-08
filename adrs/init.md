@@ -16,4 +16,5 @@
 - ([16-soft-shapes-replace-the-square-rule.md](16-soft-shapes-replace-the-square-rule.md)) - Chrome takes token radii (`--radius-s/m/l/pill`) instead of square corners; circles stay circles and the no-shadow rule stands.
 - ([17-qwen4-replaces-qwen38.md](17-qwen4-replaces-qwen38.md)) - Qwen4-35B-A3B `UD-Q4_K_M` replaces the dense qwen3.8 server in `llm`: container `qwen4`, DNS `qwen4:4001`, router group `qwen4`, engram table in system RAM.
 - ([18-qwen4-context-and-kv.md](18-qwen4-context-and-kv.md)) - `qwen4` runs 524288 context, one slot, `-fa on`, `q4_0` KV and no MTP draft: the deepest card budget that still answers at ~30 t/s.
+- ([19-image-namespace.md](19-image-namespace.md)) - qwen-image-service becomes the `image` namespace: `image_network` for the gateway hop, Mongo, MinIO and RabbitMQ on `common_network`, `models_network` only as a client of `qwen-inference`, a flush of `qimg` with no key rewrite, and `X-Auth-Subject` with no UUID check.
 
