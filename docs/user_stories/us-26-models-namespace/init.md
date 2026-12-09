@@ -1,10 +1,12 @@
 > **ID:** US-26
 > **Status:** DONE
-> **Specs:** [ADR-0020](../../../adrs/20-models-namespace.md), [repository layout](../../repository-layout.md), [constitution](../../../constitution.md), [system map](../../init.md), [llm](../../llm/init.md), [rag](../../rag/init.md), [audio](../../audio/init.md), [image](../../image/init.md), [ADR-0013](../../../adrs/13-llm-namespace.md), [ADR-0009](../../../adrs/9-rag-namespace.md), [ADR-0012](../../../adrs/12-audio-namespace.md), [ADR-0019](../../../adrs/19-image-namespace.md)
+> **Specs:** [ADR-0020](../../../adrs/20-models-namespace.md), [ADR-0021](../../../adrs/21-models-cutover.md), [repository layout](../../repository-layout.md), [constitution](../../../constitution.md), [system map](../../init.md), [llm](../../llm/init.md), [rag](../../rag/init.md), [audio](../../audio/init.md), [image](../../image/init.md), [ADR-0013](../../../adrs/13-llm-namespace.md), [ADR-0009](../../../adrs/9-rag-namespace.md), [ADR-0012](../../../adrs/12-audio-namespace.md), [ADR-0019](../../../adrs/19-image-namespace.md)
 
 ## Overview
 
 One new namespace owns the model runtimes, LiteLLM, and Switch. This story is that contract. It does not move a container.
+
+Where a runtime starts after the cutover is [ADR-0021](../../../adrs/21-models-cutover.md) and [models](../../models/init.md). The product compose does not start inference. D2 below is this story's contract, not that placement.
 
 The four detaches are [US-27](../us-27-detach-llm/init.md), [US-28](../us-28-detach-rag-models/init.md), [US-29](../us-29-detach-audio-models/init.md), and [US-30](../us-30-detach-image-models/init.md). None of them is a live cutover. The cutover is [US-31](../us-31-models-stand-up/init.md), and it depends on all four. Consumers wait on DNS in [US-32](../us-32-models-consumers/init.md). The existing admin Services section gains the switches in [US-33](../us-33-models-admin/init.md).
 

@@ -65,9 +65,9 @@ The app makes no identity HTTP call. Role and subject come from the headers in [
 | `DELETE /api/files/{rag_file_id}` | Remove vectors for a deleted record | `202`; `404` and `409 file_busy` count as "vectors gone" |
 | `GET /api/chats/image-search?q=&limit=&offset=` | `GET /api/photos/search` | `200 {items: [{file_id, file_name, score}], limit, offset, next_offset?}` |
 
-Identity on every call: `X-Auth-User-Id` (the file owner) and `X-Request-Id`. No cookie, no `Authorization`, no role header: RAG resolves the caller from the header and must keep doing so.
+Identity on every call: `X-Auth-Subject` and `X-Request-Id`. The subject is the UUID in the object key `users/{uuid}/` (`object_prefix_id`), not `users.id` when those differ ([ADR-0024](../../../adrs/24-storage-rag-one-key.md)). No cookie, no `Authorization`, no role header.
 
-The manifest the app sends is `{s3_key, file_name, content_sha256, file_size, content_type, origin: "storage"}`, where `s3_key` is the object key RAG reads from the shared `storage` bucket. Timeout `RAG_TIMEOUT_SECONDS` (10). Transport failures, `502`/`503`/`504` and timeouts are outages; `RAG_ENABLED=false` disables the job, the startup pass and search with no outbound call.
+The manifest the app sends is `{s3_key, file_name, content_sha256, file_size, content_type, origin: "storage"}`, where `s3_key` is the object key RAG reads from the shared `storage` bucket. A JPEG preview uses the same `users/{uuid}/` as the original. Timeout `RAG_TIMEOUT_SECONDS` (10). Transport failures, `502`/`503`/`504` and timeouts are outages. `RAG_ENABLED=true`.
 
 ## Network reach
 
@@ -75,6 +75,6 @@ The manifest the app sends is `{s3_key, file_name, content_sha256, file_size, co
 |---|---|
 | gateway → app | `open_network` |
 | app → `postgres:5432`, `redis:6379`, `minio:9000` | `common_network` |
-| app → rag-edge | not attached. `RAG_ENABLED=false` |
+| app → `rag-edge:8080` | `rag_network` |
 
 See the [namespace page](../init.md#networks) for why each exists.

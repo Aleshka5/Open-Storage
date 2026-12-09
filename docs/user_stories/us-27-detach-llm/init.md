@@ -6,7 +6,7 @@
 
 `qwen4` and LiteLLM leave the `llm` compose. `qwen4` is the llama.cpp server in [deploy/llm](../../../deploy/llm/docker-compose.yaml) (container `qwen4`). LiteLLM is the compose service `litellm-proxy` (container `litellm-proxy-server`). The Switch catalogue id `llm` still points at `qwen38`; that name is not a second server to detach.
 
-This story is not a live cutover. It does not start the `models` namespace. [US-31](../us-31-models-stand-up/init.md) is the cutover, and it depends on this story together with the other detaches.
+This story is not a live cutover. It does not start the `models` namespace. [US-31](../us-31-models-stand-up/init.md) is the cutover this story named. Startup after the detach is [ADR-0021](../../../adrs/21-models-cutover.md).
 
 ## Locked decisions
 

@@ -8,7 +8,7 @@ Every models container joins `models_network`. A models container joins `common_
 
 [US-31](../user_stories/us-31-models-stand-up/init.md) says the compose defines the processes in D2 and is the first starter of those container names. [US-26](../user_stories/us-26-models-namespace/init.md) keeps DNS aliases `ocr`, `embedding`, and `asr-worker` beside containers `rag-ocr`, `rag-embedding`, and `audio-asr-worker`. [ADR-0021](../../adrs/21-models-cutover.md) chooses otherwise. The catalogue defines the runtimes, the compose starts only Switch, and the DNS name is the container name. Those three consumer hosts are the container names `ocr`, `embedding`, and `asr-worker`. There is no network alias. The US-31 checkbox for the first starter stays open.
 
-[docs/init.md](../init.md) links the consumer hop to [US-32](../user_stories/us-32-models-consumers/init.md) and links this page. Its diagram draws `models` as that hop and still draws the `llm` tandem.
+[docs/init.md](../init.md) links the consumer hop to [US-32](../user_stories/us-32-models-consumers/init.md) and links this page. Its diagram draws `models` as Switch and LiteLLM. The `llm` box has no process.
 
 [ADR-0019](../../adrs/19-image-namespace.md) still says Switch-Service starts `qwen-inference` from `../Common/models/services/inference`. This catalogue defines id `image` / `qwen-inference`. This compose does not start it. Image generation here is the monolith only ([ADR-0022](../../adrs/22-image-monolith-only.md)).
 

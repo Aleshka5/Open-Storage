@@ -10,6 +10,7 @@ Checks and setup for the auth-gateway stand. The bootstrap scripts of the edge s
 | `verify-storage-host.sh` | Curls `BASE_URL` for storage `/health` and anonymous `/api/files`, plus family, admin, stranger, and blocked when those cookies are set. Prints each status and body. Exit `2` when a probe was not run, including the download past 60s unless `DOWNLOAD_URL` is set. | Nothing, GET only |
 | `check_model_profiles.py` | Fails when the Switch catalogue profile set in `deploy/models/services.yaml` changes: which of `ocr`, `embedding`, `diarizer`, `asr-worker`, `qwen4`, and `image` have `cpu` and `gpu`, and the image, device, NGL, claim, and host-port facts of those profiles. Needs PyYAML. | Nothing |
 | `check-rag-cuda-tags.sh` | Fails when `deploy/rag` stops publishing `rag/ocr` and `rag/embedding` as the unsuffixed CPU tag and the `-cuda` tag. Does not push. | Nothing |
+| `check-audio-inference-images.sh` | Fails when `deploy/audio` doctor, pull, or up requires `audio/diarizer` or `audio/asr-worker`, or when `publish-workers` stops publishing them. Does not push. Switch starts those containers ([ADR-0021](../adrs/21-models-cutover.md)). | Nothing |
 
 Requirements: `bash` 4+, `curl`, `jq`; `caddy` only for the last step of `golden.sh`. `grant-admin.sh` takes `IDP_ADMIN_SECRET` from the environment first, then `deploy/auth-gateway/.env`; it never prints it. `check_model_profiles.py` needs Python 3 and PyYAML.
 

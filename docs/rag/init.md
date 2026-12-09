@@ -2,9 +2,9 @@
 
 Retrieval-augmented chat over a user's own documents: upload, OCR, chunk, embed, index, ask. The namespace was moved in from the repository `RAG-Chat` by [US-16](../user_stories/us-16-rag-namespace/init.md); the decision is [ADR-0009](../../adrs/9-rag-namespace.md). Mongo, MinIO and RabbitMQ are the [common](../common/init.md) services.
 
-[docker-compose.yaml](../../deploy/rag/docker-compose.yaml) does not define OCR or embedding. Compose service `ocr` (container `rag-ocr`) and compose service `embedding` (container `rag-embedding`) are not started here. Text `POST /embed` and photo `POST /embed/image` both leave with that one embedding process. `POST /ocr` leaves with `rag-ocr`. The call contract stays [external contract](external-contract.md). Where the processes go is [US-26](../user_stories/us-26-models-namespace/init.md). This detach is not the cutover. [US-31](../user_stories/us-31-models-stand-up/init.md) is.
+[docker-compose.yaml](../../deploy/rag/docker-compose.yaml) does not define OCR or embedding. Containers `ocr` and `embedding` are not started here. Text `POST /embed` and photo `POST /embed/image` both leave with that one embedding process. `POST /ocr` leaves with `ocr`. The call contract stays [external contract](external-contract.md). Switch starts them ([models](../models/init.md), [ADR-0021](../../adrs/21-models-cutover.md)). [US-26](../user_stories/us-26-models-namespace/init.md) is the namespace contract; it does not place these processes in this compose.
 
-`processor` keeps `EMBEDDING_URL` `http://embedding:8091` and `OCR_URL` `http://ocr:8090`. `chat` keeps `EMBEDDING_URL` `http://embedding:8091`. `processor` and `chat` join `models_network` (`external: true`) beside `rag_internal` and `common_network` and wait ([US-32](../user_stories/us-32-models-consumers/init.md)). This compose does not start a model. [ADR-0021](../../adrs/21-models-cutover.md) dropped aliases, so `embedding` and `ocr` do not resolve to containers `rag-embedding` and `rag-ocr`. That DNS mismatch stays open. Runtime behaviour is [US-26](../user_stories/us-26-models-namespace/init.md). Photo `POST /embed/image` is the rag route on `rag-embedding`.
+`processor` keeps `EMBEDDING_URL` `http://embedding:8091` and `OCR_URL` `http://ocr:8090`. `chat` keeps `EMBEDDING_URL` `http://embedding:8091`. `processor` and `chat` join `models_network` (`external: true`) beside `rag_internal` and `common_network` and wait ([US-32](../user_stories/us-32-models-consumers/init.md)). This compose does not start a model. The DNS name is the container name. There is no alias to `rag-embedding` or `rag-ocr` ([ADR-0021](../../adrs/21-models-cutover.md)). Photo `POST /embed/image` is that embedding process. Behaviour of the route stays [external contract](external-contract.md).
 
 ## Services
 
@@ -73,14 +73,14 @@ flowchart TB
 
 | Network | Why | Source |
 |---|---|---|
-| `rag_network` | The edge hop: the gateway reaches `rag-edge:8080` by name and it is the only inbound path. The services trust identity v1 headers only under this condition. Created by this namespace. | [ADR-0009](../../adrs/9-rag-namespace.md), [identity v1](../auth-gateway/external-contracts/identity-v1.md) |
+| `rag_network` | The edge hop: the gateway and `open-storage-app` reach `rag-edge:8080` by name. It is the inbound path. The services trust identity v1 headers on this network. Created by this namespace. | [ADR-0009](../../adrs/9-rag-namespace.md), [ADR-0024](../../adrs/24-storage-rag-one-key.md), [identity v1](../auth-gateway/external-contracts/identity-v1.md) |
 | `rag_internal` | Service-to-service inside the stack: edge to collector, chat, frontend; processor, deletion-worker, and chat to Qdrant. Not reachable from outside. This compose does not attach `ocr` or `embedding`. | [ADR-0009](../../adrs/9-rag-namespace.md) |
 | `common_network` (external) | Mongo `mongo:27017`, MinIO `minio:9000`, RabbitMQ `rabbit:5672`. Joined by file-collector, processor, deletion-worker and chat. | [common](../common/init.md), [ADR-0008](../../adrs/8-common-data-services.md) |
 | `models_network` (external) | `processor` and `chat` wait for DNS. This compose does not start a runtime. | [US-32](../user_stories/us-32-models-consumers/init.md), [US-26](../user_stories/us-26-models-namespace/init.md) |
 
 No container publishes a host port. `processor` and `chat` join `models_network`. No other container in this file does. No container joins `llm_network`.
 
-The gateway side of the edge hop is declared in `deploy/auth-gateway/docker-compose.yaml` under the same name, `rag_network`, `external: true`: the gateway joins the network this namespace creates. Until `rag-rag-edge` runs on it, `GET https://rag.filenkov.store/health` answers `502 {"error":"bad_gateway"}` because the upstream does not exist yet; that is the expected answer for a host whose upstream is not up, not a mismatch. The decision is [ADR-0011](../../adrs/11-gateway-joins-rag-network.md).
+The gateway side of the edge hop is declared in `deploy/auth-gateway/docker-compose.yaml` under the same name, `rag_network`, `external: true`: the gateway joins the network this namespace creates. `deploy/open-storage/docker-compose.yaml` joins it the same way so the app can call `rag-edge:8080` ([ADR-0024](../../adrs/24-storage-rag-one-key.md)). Until `rag-rag-edge` runs on it, `GET https://rag.filenkov.store/health` answers `502 {"error":"bad_gateway"}` because the upstream does not exist yet; that is the expected answer for a host whose upstream is not up, not a mismatch. The decision is [ADR-0011](../../adrs/11-gateway-joins-rag-network.md).
 
 ## Identity this block consumes
 
@@ -90,15 +90,11 @@ The gateway authenticates `rag.filenkov.store` and forwards the request with the
 
 ## Mismatches
 
-This compose does not start `rag-ocr` or `rag-embedding`. These still describe them as running here:
+This compose does not start `ocr` or `embedding`. These still describe them as running here:
 
 - [ADR-0009](../../adrs/9-rag-namespace.md) places OCR and embedding in this namespace on `rag_internal`.
-- [ADR-0020](../../adrs/20-models-namespace.md) still points at this compose for containers `rag-ocr` and `rag-embedding`.
-- [docs/init.md](../init.md) still lists `embedding` and `ocr` under `rag`.
-- [README](README.md) still counts `rag-embedding` and `rag-ocr` among the nine containers.
-- [external contract](external-contract.md) still reaches `embedding:8091` and `ocr:8090` on `rag_internal`. The route rows stay there.
+- [ADR-0020](../../adrs/20-models-namespace.md) still points at this compose for containers `rag-ocr` and `rag-embedding`. Startup is [ADR-0021](../../adrs/21-models-cutover.md).
 - [Makefile](../../deploy/rag/Makefile) `IMAGE_REPOS` matches this compose. `test` still runs `embedding` and `ocr`. Those images are published by `publish-ocr-embedding` ([ADR-0023](../../adrs/23-cuda-image-tag.md)) and are not started here. `up` is `compose up -d` with no service list, so it follows this compose file.
-- `deploy/rag/.env.example` still lists `EMBEDDING_PORT`, `EMBEDDING_GGUF`, `EMBEDDING_MMPROJ`, `EMBEDDING_CONTEXT`, `EMBEDDING_MAX_IMAGES`, `EMBEDDING_MAX_IMAGE_BYTES`, `OCR_PORT`, `OCR_MODEL`, and `HF_TOKEN`. This compose no longer interpolates them. The compose sets `EMBEDDING_URL` and `OCR_URL` as literals; it does not read those two keys from the env file.
 
 The legacy tree `~/projects/RAG-Chat` is written against a different identity: `docs/gateway.md` there states that the gateway injects `X-Auth-User-Id` and `X-Auth-Role` (value `global_role`), and `file-collector`'s README says the same. Identity v1 injects `X-Auth-Subject` and `X-Auth-Roles`. The rows below are what the legacy tree says and does, and what this namespace requires.
 

@@ -7,6 +7,7 @@ name: rag
 # file-collector, processor and deletion-worker build from the repository root
 # so the image can copy src/rag/common. Their Dockerfile path is relative to
 # that context. The other services build from src/rag/<service>.
+# ocr and embedding are not services here. Switch starts them (ADR-0021).
 
 networks:
   # Created here. The auth-gateway declares it external to itself, the same way

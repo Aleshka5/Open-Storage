@@ -74,7 +74,7 @@ def test_env_example_lists_settings_aliases_and_omits_identity_era_names() -> No
     assert missing == []
     for name in _OMITTED_FROM_EXAMPLE:
         assert name not in example
-    assert "RAG_ENABLED=false" in example
+    assert "RAG_ENABLED=true" in example
     assert "MINIO_DATA_PATH" not in example
     assert "changeme" not in example
     assert "@postgres:5432/" in example
@@ -94,8 +94,8 @@ def test_compose_app_joins_open_and_common_networks() -> None:
     for banned in ("user_network", "auth_network", "rag_edge", "nginx", "open-storage-postgres"):
         assert banned not in text
     data = yaml.safe_load(text)
-    assert set(data["networks"]) == {"open_network", "common_network"}
-    for name in ("open_network", "common_network"):
+    assert set(data["networks"]) == {"open_network", "common_network", "rag_network"}
+    for name in ("open_network", "common_network", "rag_network"):
         network = data["networks"][name]
         assert network["external"] is True
         assert network["name"] == name
@@ -111,7 +111,7 @@ def test_compose_app_joins_open_and_common_networks() -> None:
     assert set(services) == {"app"}
     app = services["app"]
     assert app["container_name"] == "open-storage-app"
-    assert set(_network_names(app)) == {"open_network", "common_network"}
+    assert set(_network_names(app)) == {"open_network", "common_network", "rag_network"}
     assert "ports" not in app
 
     app_aliases = app["networks"]["open_network"]["aliases"]

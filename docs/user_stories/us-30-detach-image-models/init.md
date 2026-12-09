@@ -6,7 +6,7 @@
 
 Image-generation inference and the image-generation embedder leave their current owners. Inference is container `qwen-inference`, Switch catalogue id `image`, called with `INFERENCE_URL` `http://qwen-inference:8010`. The embedder is catalogue id `image-embed`, container `qwen-embed`. [image](../../image/init.md) already keeps `qwen-inference` outside the image compose; the process is started by Switch from `../Common/models/services/inference`. `qwen-embed` is the catalogue entry built from `Common/models/services/embedding`, not the rag photo route detached in [US-28](../us-28-detach-rag-models/init.md).
 
-This story is not a live cutover. The image product keeps `INFERENCE_URL`. Nothing here starts the `models` namespace. [US-31](../us-31-models-stand-up/init.md) is the cutover and depends on this detach.
+This story is not a live cutover. The image product keeps `INFERENCE_URL`. Nothing here starts the `models` namespace. [US-31](../us-31-models-stand-up/init.md) is the cutover this story named. Startup after the detach is [ADR-0021](../../../adrs/21-models-cutover.md).
 
 ## Locked decisions
 

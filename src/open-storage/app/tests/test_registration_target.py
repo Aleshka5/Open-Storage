@@ -230,6 +230,28 @@ def test_photos_heic_uses_the_jpeg_preview(extension: str) -> None:
     assert decision.skip_code is None
 
 
+def test_preview_keeps_the_object_prefix_when_the_subject_differs() -> None:
+    subject_id = uuid4()
+    prefix_id = uuid4()
+    file_id = uuid4()
+    record = _record(
+        id=file_id,
+        user_id=subject_id,
+        section=FileSection.PHOTOS,
+        original_name="sunset.heic",
+        relative_path=f"users/{prefix_id}/photos/originals/{file_id}.heic",
+        mime_type="image/heic",
+        checksum_sha256=CHECKSUM,
+        size_bytes=1024,
+    )
+
+    decision = decide_registration_target(record, max_image_bytes=MAX_IMAGE_BYTES)
+
+    assert decision.kind is RegistrationKind.PREVIEW
+    assert decision.s3_key == preview_object_key(prefix_id, file_id)
+    assert str(subject_id) not in decision.s3_key
+
+
 def test_photos_image_over_the_cap_uses_the_jpeg_preview() -> None:
     user_id = uuid4()
     file_id = uuid4()

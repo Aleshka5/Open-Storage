@@ -1,10 +1,10 @@
 # llm
 
-[docker-compose.yaml](../../deploy/llm/docker-compose.yaml) does not define the llama.cpp server or the LiteLLM router. `qwen4` is an inference runtime Switch starts. `litellm-proxy` (container `litellm-proxy-server`) is a compose service in [deploy/models](../../deploy/models/docker-compose.yaml). Switch does not start or stop it. The contract is [US-26](../user_stories/us-26-models-namespace/init.md) and [ADR-0021](../../adrs/21-models-cutover.md). This detach is not the cutover. [US-31](../user_stories/us-31-models-stand-up/init.md) is.
+[docker-compose.yaml](../../deploy/llm/docker-compose.yaml) does not define the llama.cpp server or the LiteLLM router. `qwen4` is an inference runtime Switch starts. `litellm-proxy` (container `litellm-proxy-server`) is a compose service in [deploy/models](../../deploy/models/docker-compose.yaml). Switch does not start or stop it. The decision is [ADR-0021](../../adrs/21-models-cutover.md). [US-26](../user_stories/us-26-models-namespace/init.md) is the namespace contract; it does not place these processes in this compose.
 
-[ADR-0013](../../adrs/13-llm-namespace.md) and [ADR-0017](../../adrs/17-qwen4-replaces-qwen38.md) still record the tandem this namespace shipped. They are not revoked. [docs/init.md](../init.md) still lists both processes under `llm`. [ADR-0020](../../adrs/20-models-namespace.md) still points at this compose as where `qwen4` is defined. Those pages were not edited with this detach.
+[ADR-0013](../../adrs/13-llm-namespace.md) and [ADR-0017](../../adrs/17-qwen4-replaces-qwen38.md) still record the tandem this namespace shipped. They are not revoked. [ADR-0020](../../adrs/20-models-namespace.md) still points at this compose as where `qwen4` is defined. Startup is [ADR-0021](../../adrs/21-models-cutover.md).
 
-Catalogue id `llm` still names `qwen38`. That name is not the process removed from this compose.
+The Switch catalogue id is `qwen4`. There is no catalogue id `llm` and no `qwen38` row ([models](../models/init.md)).
 
 ## Router URL
 
@@ -37,7 +37,7 @@ The server serves text and images. The vision projector is `mmproj-F16.gguf`, a 
 
 [config.yaml](../../deploy/llm/config.yaml) remains beside the compose file. This compose does not mount it. It maps a public model name to a server and names `qwen4:4001`. `qwen3.6` names `qwen36:4002`; no such container is defined in this file.
 
-`db_litellm` stays in the `common` Postgres. [`.env.example`](../../deploy/llm/.env.example) still names `DATABASE_URL` for that database, plus `LLM_API_KEY`, `LITELLM_MASTER_KEY`, `UI_USERNAME`, `UI_PASSWORD`, and `STORE_MODEL_IN_DB`. This compose does not interpolate those keys. `make doctor` in `deploy/llm/` still fails when `LLM_API_KEY`, `LITELLM_MASTER_KEY`, or `DATABASE_URL` is empty, or when the compose file does not parse. That check is the Makefile, which this change does not edit.
+`db_litellm` stays in the `common` Postgres. Router keys (`DATABASE_URL`, `LLM_API_KEY`, `LITELLM_MASTER_KEY`, `UI_USERNAME`, `UI_PASSWORD`) belong to [deploy/models](../../deploy/models/.env.example). This compose interpolates none of them. `make doctor` in `deploy/llm/` parses the empty compose file and does not require those keys.
 
 ## Schema
 

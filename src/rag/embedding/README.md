@@ -1,6 +1,6 @@
 # Embedding
 
-The internal vector service for RAG Chat. Listens on `POST /embed`, `POST /embed/image` and `GET /health` inside `rag_internal`. No host port is published.
+The internal vector service for RAG Chat. Listens on `POST /embed`, `POST /embed/image` and `GET /health` on `models_network`. Switch starts this process ([docs/models/init.md](../../../docs/models/init.md), [ADR-0021](../../../adrs/21-models-cutover.md)). No host port is published.
 
 Norm: `docs/openapi-internal.yaml`, `docs/internal-services.md`, `docs/configuration.md` in the legacy tree; this namespace's entry is [docs/rag/init.md](../../../docs/rag/init.md).
 

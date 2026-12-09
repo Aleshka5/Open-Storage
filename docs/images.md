@@ -21,6 +21,8 @@ The engine is `podman` when `podman` is on `PATH`, otherwise `docker`. `ENGINE=d
 | demo | `demo/frontend` |
 | image | `image/qwen-image` |
 
+`rag/ocr`, `rag/embedding`, `audio/diarizer`, and `audio/asr-worker` are published from those directories and are not services in the product compose. `make up` does not pull or start them. Rag publishes the first pair with `publish-ocr-embedding` ([ADR-0023](../adrs/23-cuda-image-tag.md)). Audio publishes the second pair with `publish-workers`. Switch starts them ([ADR-0021](../adrs/21-models-cutover.md), [models](models/init.md)).
+
 `common` publishes nothing. Postgres, Redis, MinIO, RabbitMQ, Mongo, Keycloak and Qdrant stay on their upstream registries.
 
 ## The registry itself

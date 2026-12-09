@@ -173,10 +173,14 @@ async def test_email_match_rekeys_user_and_keeps_file_ownership(session: AsyncSe
     ).scalars().all()
     assert len(uploads) == 1
     links = (
-        await session.execute(select(FileIndexLink).where(FileIndexLink.user_id == SUBJECT_ID))
+        await session.execute(select(FileIndexLink).where(FileIndexLink.user_id == LEGACY_ID))
     ).scalars().all()
     assert len(links) == 1
     assert links[0].s3_key == relative
+    moved = (
+        await session.execute(select(FileIndexLink).where(FileIndexLink.user_id == SUBJECT_ID))
+    ).scalars().all()
+    assert moved == []
 
     again = await repo.upsert_from_principal(_principal(SUBJECT_ID, EMAIL))
     await session.commit()

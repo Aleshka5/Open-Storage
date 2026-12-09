@@ -347,6 +347,7 @@ async def test_upsert_pending_document_image_and_preview(
     user_id = uuid4()
     document = _record(
         user_id=user_id,
+        relative_path=f"users/{user_id}/files/docs/report.pdf",
         created_at=T0,
         last_accessed_at=T0,
     )

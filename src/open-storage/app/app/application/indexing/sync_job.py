@@ -57,6 +57,8 @@ from app.domain.indexing import (
     XLSX_CONTENT_TYPE,
     IndexLinkState,
     IndexSkipCode,
+    ObjectKeyOwnerMissing,
+    object_key_owner,
 )
 from config import get_settings
 
@@ -247,6 +249,13 @@ class IndexSyncJob:
         )
         return _Outcome.SKIPPED
 
+    async def _rag_user(self, link: IndexLink, now: datetime) -> UUID | _Outcome:
+        """The UUID in the object key. A key without one fails the row."""
+        try:
+            return object_key_owner(link.s3_key)
+        except ObjectKeyOwnerMissing:
+            return await self._fail(link, now, "object_key_owner")
+
     async def _register(self, link: IndexLink, now: datetime) -> _Outcome:
         if _is_document(link):
             register = self._rag.register_document
@@ -258,11 +267,14 @@ class IndexSyncJob:
         prepared = await self._manifest(link, now)
         if isinstance(prepared, _Outcome):
             return prepared
+        owner = await self._rag_user(link, now)
+        if isinstance(owner, _Outcome):
+            return owner
 
         try:
             card = await register(
                 prepared,
-                user_id=link.user_id,
+                user_id=owner,
                 request_id=uuid4(),
             )
         except RagIndexHttpError as exc:
@@ -292,6 +304,9 @@ class IndexSyncJob:
         if isinstance(located, _Outcome):
             return located
         digest, size = located
+        owner = await self._rag_user(link, now)
+        if isinstance(owner, _Outcome):
+            return owner
         target = RagObjectKey(
             s3_key=link.s3_key,
             file_size=size,
@@ -301,7 +316,7 @@ class IndexSyncJob:
             card = await self._rag.rekey(
                 link.rag_file_id,
                 target,
-                user_id=link.user_id,
+                user_id=owner,
                 request_id=uuid4(),
             )
         except RagIndexHttpError as exc:
@@ -324,10 +339,13 @@ class IndexSyncJob:
                 link.file_record_id,
             )
             return await self._register(link, now)
+        owner = await self._rag_user(link, now)
+        if isinstance(owner, _Outcome):
+            return owner
         try:
             card = await self._rag.get_file(
                 link.rag_file_id,
-                user_id=link.user_id,
+                user_id=owner,
                 request_id=uuid4(),
             )
         except RagIndexHttpError as exc:
@@ -392,10 +410,13 @@ class IndexSyncJob:
         """
         if link.rag_file_id is None:
             return None
+        owner = await self._rag_user(link, now)
+        if isinstance(owner, _Outcome):
+            return owner
         try:
             await self._rag.delete_vectors(
                 link.rag_file_id,
-                user_id=link.user_id,
+                user_id=owner,
                 request_id=uuid4(),
             )
         except RagIndexHttpError as exc:

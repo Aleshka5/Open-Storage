@@ -220,7 +220,7 @@ class RagIndex(Protocol):
         """
 
     async def health(self, *, request_id: UUID | None = None) -> bool:
-        """GET /health without ``X-Auth-User-Id``. True when status is ok.
+        """GET /health without ``X-Auth-Subject``. True when status is ok.
 
         Outages raise ``RagIndexUnavailableError``.
         """

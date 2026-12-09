@@ -1,8 +1,8 @@
 include ../../scripts/engine.mk
 COMPOSE ?= $(ENGINE) compose -f docker-compose.yaml
 
-# Empty or unset values are a failed doctor. Same names as .env.example.
-REQUIRED_ENV = LLM_API_KEY LITELLM_MASTER_KEY DATABASE_URL
+# This compose interpolates no keys. Router secrets belong to deploy/models.
+REQUIRED_ENV =
 
 .PHONY: up down restart ps logs doctor
 

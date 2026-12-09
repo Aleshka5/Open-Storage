@@ -4,6 +4,7 @@ name: open-storage
 # namespace on common_network. See adrs/8-common-data-services.md and
 # docs/open-storage/adrs/3-app-on-common-data.md.
 # open_network is created by the auth-gateway namespace.
+# rag_network is created by the rag namespace. The app calls rag-edge there.
 # The app image is published. See docs/images.md.
 
 networks:
@@ -13,6 +14,9 @@ networks:
   common_network:
     external: true
     name: common_network
+  rag_network:
+    external: true
+    name: rag_network
 
 services:
   app:
@@ -41,3 +45,4 @@ services:
           - app
           - open-storage-app
       common_network: {}
+      rag_network: {}

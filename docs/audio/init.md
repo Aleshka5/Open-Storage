@@ -2,7 +2,7 @@
 
 A recording becomes a chronological chat of phrases. A voice note is recognized while the person is speaking. Speakers start as numbers. A nick exists only after the owner assigns it. The namespace was moved in from the repository `ASR-Service` by [US-18](../user_stories/us-18-audio-namespace/init.md); the decision is [ADR-0012](../../adrs/12-audio-namespace.md). Mongo, MinIO and RabbitMQ are the [common](../common/init.md) services this compose uses.
 
-[docker-compose.yaml](../../deploy/audio/docker-compose.yaml) does not define `diarizer` (container `audio-diarizer`) or `asr-worker` (container `audio-asr-worker`), and it does not request a GPU for them. What each worker does stays on this page. The contract for those two workers is [US-26](../user_stories/us-26-models-namespace/init.md). This detach is not the cutover. [US-31](../user_stories/us-31-models-stand-up/init.md) is. `audio-api` joins `models_network` (`external: true`) beside the networks it already uses and waits ([US-32](../user_stories/us-32-models-consumers/init.md)). It does not gain a start or stop call. This compose does not call the diarizer. `ASR_STREAM_URL` stays `ws://asr-worker:8020/v1/stream`. [ADR-0021](../../adrs/21-models-cutover.md) dropped aliases, so `asr-worker` does not resolve to container `audio-asr-worker`. That DNS mismatch stays open. The Redis GPU lease those workers used is not set on a remaining service.
+[docker-compose.yaml](../../deploy/audio/docker-compose.yaml) does not define `diarizer` (container `audio-diarizer`) or `asr-worker` (container `asr-worker`), and it does not request a GPU for them. What each worker does stays on this page. Switch starts them from the [catalogue](../models/init.md). The decision is [ADR-0021](../../adrs/21-models-cutover.md). [US-26](../user_stories/us-26-models-namespace/init.md) is the namespace contract; it does not place these processes in this compose. `audio-api` joins `models_network` (`external: true`) beside the networks it already uses and waits ([US-32](../user_stories/us-32-models-consumers/init.md)). It does not gain a start or stop call. This compose does not call the diarizer. `ASR_STREAM_URL` stays `ws://asr-worker:8020/v1/stream`. That host is the container name. The Redis GPU lease those workers used is not set on a remaining service.
 
 ## Services
 
@@ -66,7 +66,9 @@ flowchart TB
 | `common_network` (external) | Mongo `mongo:27017` database `audio`, MinIO `minio:9000` bucket `audio`, RabbitMQ `rabbit:5672`. No remaining service sets the Redis GPU lease. | [common](../common/init.md), [ADR-0008](../../adrs/8-common-data-services.md) |
 | `models_network` (external) | `audio-api` waits for DNS. This compose does not start `asr-worker`. | [US-32](../user_stories/us-32-models-consumers/init.md), [US-26](../user_stories/us-26-models-namespace/init.md) |
 
-No container publishes a host port. Compose service names in this file are `audio-api`, `frontend`, and `qdrant`. Gateway upstream strings stay `audio-api:8000` and `frontend:80`. Container names are `audio-audio-api`, `audio-frontend`, and `audio-qdrant`. This file does not start `audio-diarizer` or `audio-asr-worker`.
+No container publishes a host port. Compose service names in this file are `audio-api`, `frontend`, and `qdrant`. Gateway upstream strings stay `audio-api:8000` and `frontend:80`. Container names are `audio-audio-api`, `audio-frontend`, and `audio-qdrant`. This file does not start `audio-diarizer` or `asr-worker`.
+
+[Makefile](../../deploy/audio/Makefile) `IMAGE_REPOS` matches this compose. `test` still runs `diarizer` and `asr-worker` because that code stays under `src/audio`. Those images are published by `publish-workers` and are not started here. `up` is `compose up -d` with no service list, so it follows this compose file. `REQUIRED_ENV` does not include `HF_TOKEN`. The check is [check-audio-inference-images.sh](../../scripts/check-audio-inference-images.sh).
 
 The Qdrant volume is `audio_ns_qdrant`. It is created empty. It is not the old project volume `audio_qdrant_storage`. This compose does not define `audio_ns_hf`. This namespace does not dump or delete the Mongo database `audio` or the MinIO bucket `audio`.
 
@@ -99,11 +101,7 @@ The gateway compose joins `audio_network` as `external: true`, the same attachme
 | Where | Still says | This compose |
 |---|---|---|
 | [ADR-0012](../../adrs/12-audio-namespace.md) | `diarizer` and `asr-worker` are services here, on `audio_internal` and `common_network`, with a Hugging Face volume and a Redis GPU lease | Those services are absent. No GPU device. No `audio_ns_hf`. No GPU lease on a remaining service |
-| [ADR-0020](../../adrs/20-models-namespace.md) | Points at this compose as where `diarizer` and `asr-worker` are defined | They are not defined here. The contract is [US-26](../user_stories/us-26-models-namespace/init.md) |
-| [docs/init.md](../init.md) | `audio: audio-api, diarizer, asr-worker, frontend, qdrant` | This compose defines `audio-api`, `frontend`, `qdrant` |
-| [images.md](../images.md) | Image names include `audio/diarizer` and `audio/asr-worker` | This compose does not build those images |
-| [Makefile](../../deploy/audio/Makefile) | `SERVICES`, `BUILT_SERVICES`, `IMAGE_REPOS`, and `test` still name both workers. `REQUIRED_ENV` includes `HF_TOKEN`. The header still says this file creates the weight volume | Compose does not define those services, does not interpolate `HF_TOKEN`, and does not define `audio_ns_hf` |
-| [.env.example](../../deploy/audio/.env.example) | GPU worker keys, including `HF_TOKEN` and `GPU_LEASE_URL` | Compose does not interpolate those keys. `ASR_STREAM_URL` in that example matches this compose |
+| [ADR-0020](../../adrs/20-models-namespace.md) | Its placement table still names this compose for `diarizer` and `asr-worker` | They are not defined here. Startup is [ADR-0021](../../adrs/21-models-cutover.md) |
 
 ## What this page does not own
 
@@ -111,5 +109,4 @@ The gateway compose joins `audio_network` as `external: true`, the same attachme
 - A service's endpoints: the legacy `docs/backend/audio-api/api.md` until this namespace has its own API contract page.
 - Where a request enters: [docs/init.md](../init.md), [upstreams](../auth-gateway/external-contracts/upstreams.md).
 - The header names: [identity v1](../auth-gateway/external-contracts/identity-v1.md).
-- The models-namespace contract: [US-26](../user_stories/us-26-models-namespace/init.md).
-- The cutover: [US-31](../user_stories/us-31-models-stand-up/init.md).
+- The models-namespace contract: [US-26](../user_stories/us-26-models-namespace/init.md). Where Switch starts a runtime: [ADR-0021](../../adrs/21-models-cutover.md) and [models](../models/init.md).

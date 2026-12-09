@@ -45,8 +45,9 @@ _COLLECTION_PATHS = {
 class RagIndexClient(RagIndex):
     """Calls RAG at a base URL supplied by the caller.
 
-    Sends ``X-Auth-User-Id`` and an optional ``X-Request-Id``. Does not send
-    a cookie, ``Authorization``, or ``X-Auth-Role``.
+    Sends ``X-Auth-Subject`` and an optional ``X-Request-Id``. The subject is
+    the object-key owner the caller passes as ``user_id``. Does not send a
+    cookie, ``Authorization``, or ``X-Auth-Roles``.
     """
 
     def __init__(
@@ -337,7 +338,7 @@ class RagIndexClient(RagIndex):
         sent_request_id = request_id or uuid4()
         headers = {"X-Request-Id": str(sent_request_id)}
         if user_id is not None:
-            headers["X-Auth-User-Id"] = str(user_id)
+            headers["X-Auth-Subject"] = str(user_id)
         url = f"{self._base_url}{path}"
         request_kwargs: dict[str, Any] = {
             "headers": headers,

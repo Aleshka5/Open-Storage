@@ -71,7 +71,7 @@ Directories are real: an empty folder is a zero-byte object whose key ends with 
 | `shared/…` | Family tree | `SHARED` |
 | `_meta/backups/db_backup_YYYY-MM-DD_HH-MM-SS.sql.zst` | Compressed `pg_dump`, retention 30 days | — |
 
-A key is a contract with RAG: `file_index_links.s3_key` is the key RAG reads, so a layout change is a change to the [external contract](external-contract.md#rag-edge) in the same release.
+A key is a contract with RAG: `file_index_links.s3_key` is the key RAG reads, and the UUID in `users/{uuid}/` is the `X-Auth-Subject` on that call ([ADR-0024](../../../adrs/24-storage-rag-one-key.md)). A layout change is a change to the [external contract](external-contract.md#rag-edge) in the same release.
 
 Retention is not a feature: deleted objects leave immediately, and the only garbage collector is the scheduled `.tmp` sweep.
 

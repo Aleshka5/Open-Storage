@@ -340,6 +340,18 @@ async def _sync(
 
 
 @pytest.mark.asyncio
+async def test_register_uses_the_object_key_owner_not_the_link_user() -> None:
+    prefix_id = uuid4()
+    link = _link(
+        user_id=uuid4(),
+        s3_key=f"users/{prefix_id}/files/report.pdf",
+    )
+    _result, _repo, rag, _objects = await _sync([link])
+
+    assert rag.user_ids == [prefix_id]
+
+
+@pytest.mark.asyncio
 async def test_pending_document_is_registered() -> None:
     link = _link()
     messages: list[str] = []
@@ -657,8 +669,9 @@ async def test_submitted_past_max_wait_fails_timeout() -> None:
 
 @pytest.mark.asyncio
 async def test_unexpected_error_on_one_row_continues_the_batch() -> None:
-    first = _link(s3_key="users/owner/files/first.pdf")
-    second = _link(s3_key="users/owner/files/second.pdf")
+    prefix_id = uuid4()
+    first = _link(s3_key=f"users/{prefix_id}/files/first.pdf")
+    second = _link(s3_key=f"users/{prefix_id}/files/second.pdf")
     rag = FakeRag()
     rag.fail_keys.add(first.s3_key)
 

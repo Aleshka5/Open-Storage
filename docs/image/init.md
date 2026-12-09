@@ -58,7 +58,7 @@ flowchart TB
 
 This page names `qwen-inference:8010`. The key `INFERENCE_URL` is set in [deploy/image](../../deploy/image/docker-compose.yaml). [ADR-0019](../../adrs/19-image-namespace.md) still says Switch-Service starts `qwen-inference` from `../Common/models/services/inference`.
 
-The gateway compose declares `image_network` as `external: true`, and the gateway service joins it. That hop stays `image_network`. The gateway also joins `models_network` so owl chat can resolve `litellm-proxy-server` ([US-32](../user_stories/us-32-models-consumers/init.md)). It does not join `common_network` and it does not start a model. `qwen-image` and `qimg-orchestrator` stay on `models_network` beside their other networks. `qimg-processor` does not join it. `INFERENCE_URL` stays `http://qwen-inference:8010`. That host is the container name. Runtime behaviour is [US-26](../user_stories/us-26-models-namespace/init.md).
+The gateway compose declares `image_network` as `external: true`, and the gateway service joins it. That hop stays `image_network`. The gateway also joins `models_network` so owl chat can resolve `litellm-proxy-server` ([US-32](../user_stories/us-32-models-consumers/init.md)). It does not join `common_network` and it does not start a model. `qwen-image` and `qimg-orchestrator` stay on `models_network` beside their other networks. `qimg-processor` does not join it. `INFERENCE_URL` stays `http://qwen-inference:8010`. That host is the container name. Switch starts it ([ADR-0021](../../adrs/21-models-cutover.md)). [US-26](../user_stories/us-26-models-namespace/init.md) is the namespace contract.
 
 ## Networks
 

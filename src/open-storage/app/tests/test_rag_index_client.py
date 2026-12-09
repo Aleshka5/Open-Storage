@@ -94,8 +94,10 @@ def _assert_identity(request: httpx.Request, user_id: UUID | None) -> None:
     assert "x-auth-role" not in names
     if user_id is None:
         assert "x-auth-user-id" not in names
+        assert "x-auth-subject" not in names
     else:
-        assert request.headers["X-Auth-User-Id"] == str(user_id)
+        assert request.headers["X-Auth-Subject"] == str(user_id)
+        assert "X-Auth-User-Id" not in request.headers
 
 
 def test_exceptions_are_not_fastapi_http_exceptions() -> None:

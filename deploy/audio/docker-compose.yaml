@@ -4,13 +4,12 @@ name: audio
 # Decision: adrs/12-audio-namespace.md.
 # Published image names: docs/images.md. Qdrant stays on its upstream registry.
 #
-# diarizer (container audio-diarizer) and asr-worker (container audio-asr-worker)
-# are not defined in this file. Their contract is
-# docs/user_stories/us-26-models-namespace/init.md.
-# This detach is not the cutover (US-31). audio-api joins models_network and
-# waits. This file does not start those containers and does not request a GPU.
-# ASR_STREAM_URL stays ws://asr-worker:8020/v1/stream. That host is not the
-# container name audio-asr-worker.
+# diarizer (container audio-diarizer) and asr-worker (container asr-worker)
+# are not defined in this file. Switch starts them from
+# deploy/models/services.yaml. The decision is adrs/21-models-cutover.md.
+# audio-api joins models_network and waits. This file does not start those
+# containers and does not request a GPU.
+# ASR_STREAM_URL stays ws://asr-worker:8020/v1/stream.
 #
 # Volume qdrant_storage is new and empty. Its name is not the old project
 # volume audio_qdrant_storage. This file does not mount that volume, does not

@@ -26,8 +26,19 @@ compose_repos=$(grep -F 'image:' "$compose" | grep -F '/rag/' \
 listed=$(printf '%s\n' $image_repos | sort -u)
 test "$compose_repos" = "$listed"
 
+if grep -E '^  (ocr|embedding):' "$compose" >/dev/null; then
+  echo "rag compose must not define ocr or embedding" >&2
+  exit 1
+fi
+
 if grep -E 'image:.*rag/(ocr|embedding)[^/]' "$compose" >/dev/null; then
   echo "compose must not start rag/ocr or rag/embedding" >&2
+  exit 1
+fi
+
+example="$root/deploy/rag/.env.example"
+if grep -E '^(HF_TOKEN|EMBEDDING_GGUF|OCR_MODEL|EMBEDDING_PORT|OCR_PORT)=' "$example" >/dev/null; then
+  echo "rag .env.example must not list model-process keys" >&2
   exit 1
 fi
 

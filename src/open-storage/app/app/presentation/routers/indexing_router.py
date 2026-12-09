@@ -144,7 +144,7 @@ async def search_photos(
         page = await search_indexed_photos(
             links,
             rag,
-            user_id=current_user.id,
+            user_id=current_user.storage_id,
             query=q,
             limit=limit,
             request_id=_request_id(request),
@@ -159,7 +159,7 @@ async def indexing_status(
     session: AsyncSession = Depends(get_async_session),
 ) -> IndexStatusResponse:
     async with _unit_of_work(session):
-        counts = await user_index_status(links, current_user.id)
+        counts = await user_index_status(links, current_user.storage_id)
     return _status_response(counts)
 
 

@@ -1,5 +1,5 @@
 # Internal OCR service. Listens on OCR_PORT (8090) inside the container network.
-# The port is not published on the host; compose attaches the container to rag_internal.
+# The port is not published on the host. Switch attaches the container to models_network.
 # llama-server listens on 127.0.0.1:8092 and is not exposed.
 #
 # Two targets. Buildah skips stages the target does not use, so `cpu` does not
@@ -9,7 +9,7 @@
 #          is this same image (stage `default`).
 #   cuda — this service installed on the local
 #          ghcr.io/ggml-org/llama.cpp:server-cuda12 image (CUDA 12.8 runtime).
-#          `make up-gpu`. libcudart and libcublas stay in that image;
+#          `-cuda` tag. libcudart and libcublas stay in that image;
 #          llama-server and the ggml libraries are moved to /opt/llama.
 
 # ---------------------------------------------------------------------------

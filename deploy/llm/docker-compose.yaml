@@ -1,7 +1,7 @@
 name: llm
 
 # qwen4 and litellm-proxy are not defined in this file.
-# Their contract is docs/user_stories/us-26-models-namespace/init.md.
-# This detach is not the cutover (US-31). Container names stay free.
+# qwen4 is a Switch catalogue runtime. litellm-proxy-server is deploy/models.
+# The decision is adrs/21-models-cutover.md.
 
 services: {}

@@ -89,7 +89,7 @@ def test_sqlite_rewrite_keeps_the_row_and_moves_child_ids() -> None:
     assert connection.execute("SELECT user_id FROM user_quota_usage").fetchone()[0] == "subject-1"
     assert connection.execute(
         "SELECT user_id, rag_file_id FROM file_index_links"
-    ).fetchone() == ("subject-2", "rag-1")
+    ).fetchone() == ("old-user-1", "rag-1")
     assert connection.execute("SELECT user_id FROM upload_sessions").fetchone()[0] == "subject-1"
     assert connection.execute("PRAGMA foreign_key_check").fetchall() == []
     sql = render_subject_sql(("old-user-1", "old-user-2"), mapping)

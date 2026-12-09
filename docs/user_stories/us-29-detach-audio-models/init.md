@@ -6,7 +6,7 @@
 
 The diarizer and the speech-to-text worker leave the `audio` compose. Compose service `diarizer` is container `audio-diarizer`. Compose service `asr-worker` is container `audio-asr-worker`. [audio](../../audio/init.md) owns what each worker does. `audio-api` already calls `asr-worker` by that DNS name; this story does not move that call.
 
-This story is not a live cutover. It does not start the workers under Switch. [US-31](../us-31-models-stand-up/init.md) is the cutover and depends on this detach.
+This story is not a live cutover. It does not start the workers under Switch. [US-31](../us-31-models-stand-up/init.md) is the cutover this story named. Startup after the detach is [ADR-0021](../../../adrs/21-models-cutover.md).
 
 ## Locked decisions
 

@@ -31,7 +31,8 @@ OCR_EMBED_REPOS = rag/ocr rag/embedding
 up: doctor pull-images
 	$(COMPOSE) up -d
 
-# `down` drops the stack and its networks; the qdrant and model-cache volumes stay.
+# `down` drops the stack and its networks. The qdrant volume stays.
+# This file does not define a model-cache volume.
 down:
 	$(COMPOSE) down
 

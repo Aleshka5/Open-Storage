@@ -5,8 +5,9 @@ name: image
 # Published image: docs/images.md. One web image, three processes.
 # Mongo database qimg, MinIO bucket qimg-images, and RabbitMQ exchange qimg
 # (queues qimg.intake and qimg.gen) are the common namespace on common_network.
-# qwen-inference stays on models_network, started by Switch-Service. This file
-# does not start it and does not request a GPU.
+# qwen-inference is catalogue id image. Switch starts it from
+# deploy/models/services.yaml (adrs/21-models-cutover.md). This file does not
+# start it and does not request a GPU.
 # The archive is MinIO. This file declares no volume, so it does not attach
 # the previous stack's data. The namespace starts empty.
 

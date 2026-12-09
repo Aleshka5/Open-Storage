@@ -11,7 +11,6 @@ from app.domain.entities.auth_principal import AuthPrincipal
 from app.domain.entities.user import User as UserEntity
 from app.domain.exceptions import IdentityProjectionError
 from app.domain.value_objects.role import Role
-from app.infrastructure.database.models import FileIndexLink
 from app.infrastructure.database.models import User as UserModel
 from app.infrastructure.database.models import UserQuotaUsage
 from config import get_settings
@@ -146,9 +145,9 @@ class UserRepository:
         """Point ``users.id`` at the subject and follow every ``user_id`` column.
 
         ``ON UPDATE CASCADE`` moves ``file_records``, ``user_quota_usage`` and
-        ``upload_sessions``. ``file_index_links.user_id`` has no foreign key,
-        so it is updated here. ``object_prefix_id``, ``relative_path`` and
-        ``s3_key`` stay on the pre-cutover id: those are object locations.
+        ``upload_sessions``. ``file_index_links.user_id`` stays the object-key
+        owner, the same UUID as ``object_prefix_id``, ``relative_path`` and
+        ``s3_key``. Those are object locations and the RAG user id.
         """
         self._session.expunge_all()
         rekeyed = await self._session.execute(
@@ -168,12 +167,6 @@ class UserRepository:
                 "Identity subject cannot be mapped onto a single local user"
             )
 
-        await self._session.execute(
-            update(FileIndexLink)
-            .where(FileIndexLink.user_id == old_id)
-            .values(user_id=new_id),
-            execution_options={"synchronize_session": False},
-        )
         self._session.expire_all()
 
         model = await self._session.get(UserModel, new_id)

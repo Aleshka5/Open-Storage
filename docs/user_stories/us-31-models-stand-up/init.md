@@ -4,7 +4,9 @@
 
 ## Overview
 
-This is the cutover. One compose file starts Switch, LiteLLM, and the runtimes detached in [US-27](../us-27-detach-llm/init.md) through [US-30](../us-30-detach-image-models/init.md). They join `models_network` only. Switch is the only process that starts and stops a runtime.
+This story was written as the cutover. Startup of inference is [ADR-0021](../../../adrs/21-models-cutover.md): the models compose starts Switch and LiteLLM, and the catalogue defines the runtimes. Product composes do not start them. D2 below is not that cutover. The first-starter checkbox stays open.
+
+One compose file was specified to start Switch, LiteLLM, and the runtimes detached in [US-27](../us-27-detach-llm/init.md) through [US-30](../us-30-detach-image-models/init.md). They join `models_network` only. Switch is the only process that starts and stops a runtime.
 
 It does not run until all four detaches have landed, so a container name is not owned twice. Consumers are not repointed here.
 

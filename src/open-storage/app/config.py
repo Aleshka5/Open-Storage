@@ -102,7 +102,7 @@ class SpaSettings(BaseSettings):
 
 
 class RagSettings(BaseSettings):
-    """RAG edge used to index Files and Photos. Off until the app joins rag_edge."""
+    """RAG edge used to index Files and Photos. On when the app joins rag_network."""
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 

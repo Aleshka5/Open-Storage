@@ -1,5 +1,6 @@
 """Pure decision of which storage object is sent to the RAG index."""
 
+import re
 from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import PurePosixPath
@@ -78,6 +79,26 @@ _IMAGE_CONTENT_TYPES: dict[str, str] = {
 _PREVIEW_SOURCE_EXTENSIONS = frozenset({".heic", ".heif"})
 _INDEXED_SECTIONS = frozenset({FileSection.FILES, FileSection.PHOTOS})
 _PREVIEW_FILENAME_SUFFIX = "_thumb.jpg"
+_OBJECT_KEY_OWNER = re.compile(
+    r"^users/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-"
+    r"[0-9a-fA-F]{4}-[0-9a-fA-F]{12})/"
+)
+
+
+class ObjectKeyOwnerMissing(Exception):
+    """The object key does not start with ``users/{uuid}/``."""
+
+
+def object_key_owner(s3_key: str) -> UUID:
+    """Return the UUID embedded in ``users/{uuid}/…``.
+
+    That UUID is the owner Open Storage sends to RAG. It is the object
+    prefix, which stays put when ``users.id`` changes.
+    """
+    match = _OBJECT_KEY_OWNER.match(s3_key)
+    if match is None:
+        raise ObjectKeyOwnerMissing(f"Object key has no users/{{uuid}}/ owner: {s3_key}")
+    return UUID(match.group(1))
 
 
 class PrivateIndexRefused(Exception):
@@ -128,9 +149,13 @@ class RegistrationDecision:
         return None
 
 
-def preview_object_key(user_id: UUID, file_id: UUID) -> str:
-    """JPEG preview key Photos already writes for one photo."""
-    return f"users/{user_id}/photos/previews/{file_id}{_PREVIEW_FILENAME_SUFFIX}"
+def preview_object_key(owner_id: UUID, file_id: UUID) -> str:
+    """JPEG preview key Photos already writes for one photo.
+
+    ``owner_id`` is the UUID in the original's object key, not ``users.id``
+    when those differ.
+    """
+    return f"users/{owner_id}/photos/previews/{file_id}{_PREVIEW_FILENAME_SUFFIX}"
 
 
 def validate_search_query(query: str) -> str:
@@ -219,7 +244,7 @@ def _send(
 def _preview(record: FileRecord) -> RegistrationDecision:
     return RegistrationDecision(
         kind=RegistrationKind.PREVIEW,
-        s3_key=preview_object_key(record.user_id, record.id),
+        s3_key=preview_object_key(object_key_owner(record.relative_path), record.id),
         content_type=JPEG_CONTENT_TYPE,
         content_sha256=None,
         skip_code=None,

@@ -162,8 +162,9 @@ def _visible_hit(
 
 
 def _is_caller_indexed_photo(link: IndexLink, user_id: UUID, rag_file_id: UUID) -> bool:
+    owned = link.user_id == user_id or link.s3_key.startswith(f"users/{user_id}/")
     return (
-        link.user_id == user_id
+        owned
         and link.rag_file_id == rag_file_id
         and link.section is FileSection.PHOTOS
         and link.state is IndexLinkState.INDEXED

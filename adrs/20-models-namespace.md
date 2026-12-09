@@ -6,6 +6,8 @@ Accepted
 
 This decision does not move a container, does not edit a compose file, and does not edit an AS-IS page. The running attachments stay the ones in [llm](../docs/llm/init.md), [rag](../docs/rag/init.md), [audio](../docs/audio/init.md), and [image](../docs/image/init.md).
 
+Where a runtime is defined after the cutover is [ADR-0021](21-models-cutover.md). The product compose does not start inference. The table below is the placement this decision recorded and did not move.
+
 ## Decision
 
 One namespace owns the model runtimes, LiteLLM, and Switch: `models`. One env file, one compose file, one network, per [repository layout](../docs/repository-layout.md). Code `src/models/`, deploy `deploy/models/`, docs `docs/models/`. Those directories are not created here. [US-26](../docs/user_stories/us-26-models-namespace/init.md) is this contract. The cutover is [US-31](../docs/user_stories/us-31-models-stand-up/init.md).
@@ -20,7 +22,7 @@ One namespace owns the model runtimes, LiteLLM, and Switch: `models`. One env fi
 
 A consumer does not start, stop, or otherwise influence an inference runtime. It waits until the DNS name answers. LiteLLM is not an inference runtime. The compose file starts it, and Switch leaves it alone.
 
-Runtimes, by the names already in this tree and in the Switch catalogue ([services.models-network.yaml](../../Switch-Service/config/services.models-network.yaml)):
+Runtimes, by the names already in this tree and in the Switch catalogue ([services.models-network.yaml](../../Switch-Service/config/services.models-network.yaml)). The "where the name is today" column is the placement this ADR recorded. Live starter and DNS are [ADR-0021](21-models-cutover.md).
 
 | Runtime | Where the name is today | Container |
 |---|---|---|
@@ -54,4 +56,4 @@ A models container joins `common_network` only to reach a common data service it
 
 ## Risk
 
-Two descriptions are true until the cutover. The running compose files follow [ADR-0013](13-llm-namespace.md), [ADR-0009](9-rag-namespace.md), [ADR-0012](12-audio-namespace.md), and [ADR-0019](19-image-namespace.md). This decision names the namespace they move into. Reading it as a change to those compose files is a mistake. Catalogue id `llm` still points at `qwen38` while this repository runs `qwen4`. `qwen-inference` and `qwen-embed` are still started outside this repository. The Postgres path is the `common_network` join on `litellm-proxy-server`, not a third network. A third network still contradicts this decision.
+Two descriptions were true until the cutover. The running compose files this ADR named followed [ADR-0013](13-llm-namespace.md), [ADR-0009](9-rag-namespace.md), [ADR-0012](12-audio-namespace.md), and [ADR-0019](19-image-namespace.md). This decision names the namespace they move into. Reading it as a change to those compose files is a mistake. After the cutover, [ADR-0021](21-models-cutover.md) is the starter: product compose does not start inference. Catalogue id `llm` still pointed at `qwen38` while this repository ran `qwen4`; the live catalogue id is `qwen4`. `qwen-inference` and `qwen-embed` were still started outside this repository when this ADR shipped. The Postgres path is the `common_network` join on `litellm-proxy-server`, not a third network. A third network still contradicts this decision.

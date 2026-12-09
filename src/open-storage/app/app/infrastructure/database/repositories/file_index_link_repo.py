@@ -26,6 +26,7 @@ from app.domain.indexing import (
     PrivateIndexRefused,
     RegistrationDecision,
     RegistrationKind,
+    object_key_owner,
 )
 from app.infrastructure.database.models import FileIndexLink
 from app.infrastructure.database.models import FileRecord as FileRecordModel
@@ -36,6 +37,14 @@ from app.infrastructure.database.repositories.file_repo import FileRepository
 _INDEXED_SECTIONS = frozenset({FileSection.FILES, FileSection.PHOTOS})
 _DUE_STATE_VALUES = tuple(state.value for state in DUE_INDEX_STATES)
 _PRIVATE_REFUSAL = "Private objects are never indexed"
+
+
+def _owned_by(user_id: UUID):
+    """Rows stored under this object prefix, including a subject left on the column."""
+    return or_(
+        FileIndexLink.user_id == user_id,
+        FileIndexLink.s3_key.startswith(f"users/{user_id}/"),
+    )
 
 
 class FileIndexLinkRepository(IndexLinkRepository):
@@ -73,7 +82,7 @@ class FileIndexLinkRepository(IndexLinkRepository):
         moment = _moment(now)
         model = FileIndexLink(
             file_record_id=record.id,
-            user_id=record.user_id,
+            user_id=object_key_owner(decision.s3_key),
             section=FileSectionModel(record.section.value),
             s3_key=decision.s3_key,
             content_sha256=decision.content_sha256,
@@ -136,7 +145,7 @@ class FileIndexLinkRepository(IndexLinkRepository):
         result = await self._session.execute(
             select(FileIndexLink)
             .where(
-                FileIndexLink.user_id == user_id,
+                _owned_by(user_id),
                 FileIndexLink.state == IndexLinkState(state).value,
             )
             .order_by(FileIndexLink.created_at.asc(), FileIndexLink.id.asc())
@@ -334,7 +343,7 @@ class FileIndexLinkRepository(IndexLinkRepository):
     async def counts_for_user(self, user_id: UUID) -> UserIndexCounts:
         result = await self._session.execute(
             select(FileIndexLink.state, func.count())
-            .where(FileIndexLink.user_id == user_id)
+            .where(_owned_by(user_id))
             .group_by(FileIndexLink.state)
         )
         grouped = {state: int(count) for state, count in result.all()}
@@ -430,7 +439,7 @@ class FileIndexLinkRepository(IndexLinkRepository):
             return {}
         result = await self._session.execute(
             select(FileIndexLink).where(
-                FileIndexLink.user_id == user_id,
+                _owned_by(user_id),
                 FileIndexLink.rag_file_id.in_(tuple(rag_file_ids)),
                 FileIndexLink.section == FileSectionModel.PHOTOS,
                 FileIndexLink.state == IndexLinkState.INDEXED.value,

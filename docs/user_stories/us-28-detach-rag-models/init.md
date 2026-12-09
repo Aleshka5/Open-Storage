@@ -6,7 +6,7 @@
 
 OCR and the embedding service leave the `rag` compose. Compose service `ocr` is container `rag-ocr`. Compose service `embedding` is container `rag-embedding`. That one embedding process serves text (`POST /embed`) and photo (`POST /embed/image`); both leave with it. [rag](../../rag/init.md) owns that split of duties.
 
-This story is not a live cutover. Processor and chat keep their current URLs. [US-31](../us-31-models-stand-up/init.md) is the cutover and depends on this detach.
+This story is not a live cutover. Processor and chat keep their current URLs. [US-31](../us-31-models-stand-up/init.md) is the cutover this story named. Startup after the detach is [ADR-0021](../../../adrs/21-models-cutover.md).
 
 ## Locked decisions
 

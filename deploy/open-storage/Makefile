@@ -28,7 +28,7 @@ restart:
 # `up --build` can bake the previous source into a "new" image.
 rebuild: doctor
 	$(COMPOSE) build --no-cache app
-	$(COMPOSE) up -d --no-deps --force-recreate --pull never app
+	$(COMPOSE) up -d --no-deps --force-recreate --no-build app
 
 release: doctor publish-images
 

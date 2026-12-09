@@ -9,7 +9,6 @@ TEMP_PREFIX = "__cutover_tmp_"
 CHILD_TABLES = (
     "file_records",
     "user_quota_usage",
-    "file_index_links",
     "upload_sessions",
 )
 

@@ -48,8 +48,9 @@ flowchart TB
 |---|---|---|
 | `open_network` (external) | The gateway reaches `app:8000` by name; it is the only inbound path. The same network is the condition under which the app may trust identity v1 headers. | [ADR 1](adrs/1-own-data-on-open-network.md), [identity v1](../auth-gateway/external-contracts/identity-v1.md), [upstreams](../auth-gateway/external-contracts/upstreams.md) |
 | `common_network` (external) | The app reaches `postgres:5432`, `redis:6379` and `minio:9000`. RabbitMQ and Mongo are on this network; this app does not call them. | [ADR 3](adrs/3-app-on-common-data.md), [common](../common/init.md) |
+| `rag_network` (external) | The app reaches `rag-edge:8080` to index Files and Photos. | [ADR-0024](../../adrs/24-storage-rag-one-key.md) |
 
-`RAG_ENABLED=false`. The compose file does not join `rag_edge`, `user_network` or `auth_network`. It does not publish a host port. MinIO's host ports 9000 and 9001 are published by the common namespace.
+`RAG_ENABLED=true`. The compose file does not join `rag_edge`, `user_network` or `auth_network`. It does not publish a host port. MinIO's host ports 9000 and 9001 are published by the common namespace.
 
 ## Mismatches
 
