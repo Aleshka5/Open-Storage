@@ -14,18 +14,18 @@ Every models container joins `models_network`. A models container joins `common_
 
 ## Services
 
-| Catalogue id | Container | Behaviour |
-|---|---|---|
-| `qwen4` | `qwen4` | llama.cpp, not vLLM. [llm](../llm/init.md) |
-| `ocr` | `ocr` | [rag](../rag/init.md). DNS on `models_network` is this container name. `models_network` only |
-| `embedding` | `embedding` | Text `POST /embed` and photo `POST /embed/image` on this one process. [rag](../rag/init.md). DNS on `models_network` is this container name. `models_network` only |
-| `diarizer` | `audio-diarizer` | [audio](../audio/init.md). The speaker embedder stays in this process. No consumer DNS; the name stays `audio-diarizer`. `models_network` and `common_network` |
-| `asr-worker` | `asr-worker` | [audio](../audio/init.md). DNS on `models_network` is this container name. `models_network` and `common_network` |
-| `image` | `qwen-inference` | [image](../image/init.md). Monolith only: [ADR-0022](../../adrs/22-image-monolith-only.md) |
+| Catalogue id | Container | Profiles | Behaviour |
+|---|---|---|---|
+| `qwen4` | `qwen4` | `gpu` | llama.cpp, not vLLM. [llm](../llm/init.md) |
+| `ocr` | `ocr` | `cpu`, `gpu` | [rag](../rag/init.md). DNS on `models_network` is this container name. `models_network` only. The GPU image is the `-cuda` tag ([ADR-0023](../../adrs/23-cuda-image-tag.md)) |
+| `embedding` | `embedding` | `cpu`, `gpu` | Text `POST /embed` and photo `POST /embed/image` on this one process. [rag](../rag/init.md). DNS on `models_network` is this container name. `models_network` only. The GPU image is the `-cuda` tag ([ADR-0023](../../adrs/23-cuda-image-tag.md)) |
+| `diarizer` | `audio-diarizer` | `cpu`, `gpu` | [audio](../audio/init.md). The speaker embedder stays in this process. No consumer DNS; the name stays `audio-diarizer`. `models_network` and `common_network`. CPU sets `DEVICE=cpu` and `ALLOW_CPU_MODELS=true` and passes no GPU device |
+| `asr-worker` | `asr-worker` | `cpu`, `gpu` | [audio](../audio/init.md). DNS on `models_network` is this container name. `models_network` and `common_network`. CPU sets `DEVICE=cpu` and `ALLOW_CPU_MODELS=true` and passes no GPU device |
+| `image` | `qwen-inference` | `gpu` | [image](../image/init.md). Monolith only: [ADR-0022](../../adrs/22-image-monolith-only.md) |
 
 The catalogue omits `litellm-proxy`, `qwen38`, `image-vae`, and `image-dit`. `litellm-proxy-server` is the compose service in the same file as Switch. It joins `models_network` and `common_network` for `db_litellm`. [llm](../llm/init.md).
 
-The detached composes recorded no memory claim for `litellm-proxy`, `ocr`, `embedding`, or `diarizer`. Those claims are 0. Where they also set no cgroup limit, Switch still applies its default headroom on top of that 0. `asr-worker` is the exception: a claim of 0 made the limit 2048 MiB and the kernel OOM-killed it while NeMo loaded the model. Its claim is 8192 MiB.
+The CPU profiles of `ocr` and `embedding`, and both profiles of `diarizer`, claim 0. Where a profile also sets no cgroup limit, Switch still applies its default headroom on top of that 0. The GPU profiles of `ocr` and `embedding` claim RAM and VRAM; the numbers are in the catalogue. `asr-worker` claims 8192 MiB RAM on both profiles: a claim of 0 made the limit 2048 MiB and the kernel OOM-killed it while NeMo loaded the model.
 
 `diarizer` and `asr-worker` still name `mongo`, `minio`, `rabbit`, and `redis` in their env, so those two containers join `common_network`. `litellm-proxy-server` names `postgres` via `DATABASE_URL` and joins `common_network` for `db_litellm`. Switch does not own that container. The Redis GPU lease is not a second switch. No container joins a third network.
 

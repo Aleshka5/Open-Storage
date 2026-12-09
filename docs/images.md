@@ -1,6 +1,6 @@
 # Published images
 
-Images this repository builds are published, then run from the registry. The decision is [ADR-0010](../adrs/10-published-images.md).
+Images this repository builds are published, then run from the registry. The decision is [ADR-0010](../adrs/10-published-images.md). The `-cuda` tag is [ADR-0023](../adrs/23-cuda-image-tag.md).
 
 `REGISTRY` in the namespace env file is the registry host. This system's host is `registry.filenkov.store`. `IMAGE_TAG` selects a date tag `YYYY-MM-DD`. When it is unset, the host runs `latest`.
 

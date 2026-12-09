@@ -20,4 +20,5 @@
 - ([20-models-namespace.md](20-models-namespace.md)) - Model runtimes, LiteLLM, and Switch become the `models` namespace: Switch starts and stops inference only, LiteLLM is a compose service, and `litellm-proxy-server` joins `common_network` for `db_litellm`.
 - ([21-models-cutover.md](21-models-cutover.md)) - The models cutover: the catalogue is inference only, the compose starts Switch and LiteLLM, inference rows stay off until US-33, and DNS is the container name.
 - ([22-image-monolith-only.md](22-image-monolith-only.md)) - Image generation in `models` is catalogue id `image` / `qwen-inference` only; `qwen-embed` is not a runtime.
+- ([23-cuda-image-tag.md](23-cuda-image-tag.md)) - `rag/ocr` and `rag/embedding` publish the Dockerfile `cuda` target as `YYYY-MM-DD-cuda` and `latest-cuda`. The unsuffixed tag stays [ADR-0010](10-published-images.md).
 

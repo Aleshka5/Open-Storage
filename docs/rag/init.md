@@ -97,7 +97,7 @@ This compose does not start `rag-ocr` or `rag-embedding`. These still describe t
 - [docs/init.md](../init.md) still lists `embedding` and `ocr` under `rag`.
 - [README](README.md) still counts `rag-embedding` and `rag-ocr` among the nine containers.
 - [external contract](external-contract.md) still reaches `embedding:8091` and `ocr:8090` on `rag_internal`. The route rows stay there.
-- `deploy/rag/Makefile` still names `embedding` and `ocr` in `SERVICES`, `IMAGE_REPOS`, `rebuild-all`, and `test`. `up` is `compose up -d` with no service list, so it follows this compose file.
+- [Makefile](../../deploy/rag/Makefile) `IMAGE_REPOS` matches this compose. `test` still runs `embedding` and `ocr`. Those images are published by `publish-ocr-embedding` ([ADR-0023](../../adrs/23-cuda-image-tag.md)) and are not started here. `up` is `compose up -d` with no service list, so it follows this compose file.
 - `deploy/rag/.env.example` still lists `EMBEDDING_PORT`, `EMBEDDING_GGUF`, `EMBEDDING_MMPROJ`, `EMBEDDING_CONTEXT`, `EMBEDDING_MAX_IMAGES`, `EMBEDDING_MAX_IMAGE_BYTES`, `OCR_PORT`, `OCR_MODEL`, and `HF_TOKEN`. This compose no longer interpolates them. The compose sets `EMBEDDING_URL` and `OCR_URL` as literals; it does not read those two keys from the env file.
 
 The legacy tree `~/projects/RAG-Chat` is written against a different identity: `docs/gateway.md` there states that the gateway injects `X-Auth-User-Id` and `X-Auth-Role` (value `global_role`), and `file-collector`'s README says the same. Identity v1 injects `X-Auth-Subject` and `X-Auth-Roles`. The rows below are what the legacy tree says and does, and what this namespace requires.
