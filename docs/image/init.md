@@ -1,6 +1,6 @@
 # image
 
-The image product: a workspace that generates pictures. Three processes, one codebase, one published image. The namespace was moved in from `qwen-image-service` by [US-22](../user_stories/us-22-image-tree/init.md); the decision is [ADR-0019](../../adrs/19-image-namespace.md). Mongo, MinIO and RabbitMQ are the [common](../common/init.md) services. `qwen-inference` stays outside this block.
+The image product: a workspace that generates pictures. Three processes, one codebase, one published image. The namespace was moved in from `qwen-image-service` by [US-22](../user_stories/us-22-image-tree/init.md); the decision is [ADR-0019](../../adrs/19-image-namespace.md). Mongo, MinIO and RabbitMQ are the [common](../common/init.md) services. `qwen-inference` stays outside this block. The client hop is [US-32](../user_stories/us-32-models-consumers/init.md).
 
 ## Services
 
@@ -54,9 +54,11 @@ flowchart TB
   OR -.->|"qwen-inference:8010"| INF
 ```
 
-`qwen-image` also joins `common_network` and `models_network`. `qimg-processor` is only on `common_network`. `qimg-orchestrator` also joins `models_network`. The dashed edge leaves the image block: `qwen-inference` is a Switch-Service process in `../Common/models/services/inference`.
+`qwen-image` also joins `common_network` and `models_network`. `qimg-processor` is only on `common_network`. `qimg-orchestrator` also joins `models_network`. The dashed edge leaves the image block. This namespace does not start the model process. The only image-generation model process this system starts is `qwen-inference`, via the [models catalogue](../models/init.md). The decision is [ADR-0022](../../adrs/22-image-monolith-only.md). [US-30](../user_stories/us-30-detach-image-models/init.md) is the detach, not the cutover. `image-vae` (`qwen-vae`) and `image-dit` (`qwen-dit`) stay out of this namespace.
 
-The gateway compose declares `image_network` as `external: true`, and the gateway service joins it. [gateway/init.md](../auth-gateway/gateway/init.md) says that hop is `image_network`, created here, and that the gateway does not join `models_network`.
+This page names `qwen-inference:8010`. The key `INFERENCE_URL` is set in [deploy/image](../../deploy/image/docker-compose.yaml). [ADR-0019](../../adrs/19-image-namespace.md) still says Switch-Service starts `qwen-inference` from `../Common/models/services/inference`.
+
+The gateway compose declares `image_network` as `external: true`, and the gateway service joins it. That hop stays `image_network`. The gateway also joins `models_network` so owl chat can resolve `litellm-proxy-server` ([US-32](../user_stories/us-32-models-consumers/init.md)). It does not join `common_network` and it does not start a model. `qwen-image` and `qimg-orchestrator` stay on `models_network` beside their other networks. `qimg-processor` does not join it. `INFERENCE_URL` stays `http://qwen-inference:8010`. That host is the container name. Runtime behaviour is [US-26](../user_stories/us-26-models-namespace/init.md).
 
 ## Networks
 
@@ -64,7 +66,7 @@ The gateway compose declares `image_network` as `external: true`, and the gatewa
 |---|---|---|
 | `image_network` | Created here. The hop to `qwen-image:8000`. | [ADR-0019](../../adrs/19-image-namespace.md) |
 | `common_network` (external) | Mongo, MinIO, RabbitMQ. `rabbit` is the alias of `rabbitmq`. | [common](../common/init.md), [ADR-0008](../../adrs/8-common-data-services.md) |
-| `models_network` (external) | Client path only, so `qwen-inference:8010` resolves. This namespace does not start that process. | [ADR-0019](../../adrs/19-image-namespace.md) |
+| `models_network` (external) | `qwen-image` and `qimg-orchestrator` wait for `qwen-inference:8010`. `qimg-processor` does not join. This namespace does not start that process. | [US-32](../user_stories/us-32-models-consumers/init.md), [US-26](../user_stories/us-26-models-namespace/init.md), [ADR-0019](../../adrs/19-image-namespace.md) |
 
 ## Identity
 

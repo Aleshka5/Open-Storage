@@ -19,11 +19,13 @@ networks:
   common_network:
     external: true
     name: common_network
+  # processor and chat wait here. This file does not start a model.
+  models_network:
+    external: true
+    name: models_network
 
 volumes:
   qdrant_data:
-  embedding_cache:
-  ocr_cache:
 
 x-common-env: &common-env
   MONGODB_URI: mongodb://mongo:27017/rag
@@ -122,6 +124,7 @@ services:
           - processor
           - rag-processor
       common_network: {}
+      models_network: {}
 
   deletion-worker:
     build:
@@ -182,6 +185,7 @@ services:
           - chat
           - rag-chat
       common_network: {}
+      models_network: {}
 
   frontend:
     build:
@@ -194,63 +198,6 @@ services:
         aliases:
           - frontend
           - rag-frontend
-
-  # cpu target by default. The cuda target is not wired: the GPU on the host is
-  # nearly full, so the stack runs llama.cpp on the CPU.
-  embedding:
-    build:
-      context: ../../src/rag/embedding
-      target: cpu
-    image: ${REGISTRY:?REGISTRY is required}/rag/embedding:${IMAGE_TAG:-latest}
-    container_name: rag-embedding
-    restart: unless-stopped
-    environment:
-      EMBEDDING_PORT: ${EMBEDDING_PORT:-8091}
-      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-google/embeddinggemma-2}
-      EMBEDDING_GGUF: ${EMBEDDING_GGUF:-embeddinggemma-2-Q8_0.gguf}
-      EMBEDDING_MMPROJ: ${EMBEDDING_MMPROJ:-mmproj-embeddinggemma-2-Q8_0.gguf}
-      EMBEDDING_LLAMA_URL: http://127.0.0.1:8092
-      EMBEDDING_LLAMA_NGL: "0"
-      EMBEDDING_CONTEXT: ${EMBEDDING_CONTEXT:-2048}
-      EMBEDDING_DIM: ${EMBEDDING_DIM:-768}
-      EMBEDDING_MAX_TOKENS: ${EMBEDDING_MAX_TOKENS:-1024}
-      EMBEDDING_BATCH_SIZE: ${EMBEDDING_BATCH_SIZE:-16}
-      EMBEDDING_MAX_IMAGES: ${EMBEDDING_MAX_IMAGES:-4}
-      EMBEDDING_MAX_IMAGE_BYTES: ${EMBEDDING_MAX_IMAGE_BYTES:-10485760}
-      EMBEDDING_TIMEOUT: ${EMBEDDING_TIMEOUT:-30}
-      HF_TOKEN: ${HF_TOKEN:-}
-      LOG_LEVEL: ${LOG_LEVEL:-info}
-    volumes:
-      - embedding_cache:/var/cache/huggingface
-    networks:
-      rag_internal:
-        aliases:
-          - embedding
-          - rag-embedding
-
-  # cpu target by default, for the same reason as embedding.
-  ocr:
-    build:
-      context: ../../src/rag/ocr
-      target: cpu
-    image: ${REGISTRY:?REGISTRY is required}/rag/ocr:${IMAGE_TAG:-latest}
-    container_name: rag-ocr
-    restart: unless-stopped
-    environment:
-      OCR_PORT: ${OCR_PORT:-8090}
-      OCR_MODEL: ${OCR_MODEL:-surya-ocr-2}
-      OCR_TIMEOUT: ${OCR_TIMEOUT:-120}
-      OCR_LLAMA_URL: http://127.0.0.1:8092
-      OCR_LLAMA_NGL: "0"
-      HF_TOKEN: ${HF_TOKEN:-}
-      LOG_LEVEL: ${LOG_LEVEL:-info}
-    volumes:
-      - ocr_cache:/var/cache/huggingface
-    networks:
-      rag_internal:
-        aliases:
-          - ocr
-          - rag-ocr
 
   rag-qdrant:
     image: docker.io/qdrant/qdrant:v1.13.4

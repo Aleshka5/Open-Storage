@@ -9,8 +9,9 @@ name: auth-gateway
 networks:
   open_network:
     name: open_network
-  # Product networks, named by the gateway's upstreams. An extra network is extra
-  # attack surface, so the gateway joins only these.
+  # Product networks named by the gateway's upstreams, plus models_network so
+  # owl chat can resolve litellm-proxy-server. The gateway does not join
+  # common_network.
   # Created by the image namespace. The gateway reaches qwen-image:8000 here.
   image_network:
     external: true
@@ -27,6 +28,11 @@ networks:
     name: demo_network
   deploy_auth_network:
     external: true
+  # Owl chat resolves litellm-proxy-server here. /api/services resolves switch
+  # on this network. This file does not join common_network and does not start a model.
+  models_network:
+    external: true
+    name: models_network
 
 volumes:
   idp_pgdata:
@@ -70,6 +76,7 @@ services:
       - audio_network
       - demo_network
       - deploy_auth_network
+      - models_network
 
   idp:
     image: quay.io/keycloak/keycloak:26.8.2

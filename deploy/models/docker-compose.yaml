@@ -1,0 +1,75 @@
+name: models
+
+# This file starts Switch and LiteLLM. Switch does not start LiteLLM.
+# Inference runtimes are services.yaml. ADR-0021.
+
+networks:
+  models_network:
+    name: models_network
+  common_network:
+    external: true
+    name: common_network
+
+volumes:
+  switch-data:
+
+services:
+  switch:
+    image: localhost/deploy_switch:latest
+    container_name: switch
+    restart: unless-stopped
+    command:
+      - serve
+      - --host
+      - "0.0.0.0"
+      - --port
+      - "8095"
+      - --config
+      - /config/services.yaml
+    environment:
+      SWITCH_RUNTIME: podman
+      SWITCH_DB: /var/lib/switch/state.db
+      CONTAINER_HOST: unix:///run/podman/podman.sock
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:-}
+      UI_USERNAME: ${UI_USERNAME:-}
+      UI_PASSWORD: ${UI_PASSWORD:-}
+      DATABASE_URL: ${DATABASE_URL:-}
+      HF_TOKEN: ${HF_TOKEN:-}
+      REGISTRY: ${REGISTRY:-}
+      IMAGE_TAG: ${IMAGE_TAG:-}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:-}
+      RABBITMQ_URL: ${RABBITMQ_URL:-}
+    # nvidia-smi is how Switch accounts VRAM. The device is not a model load.
+    devices:
+      - nvidia.com/gpu=all
+    volumes:
+      - switch-data:/var/lib/switch
+      - ./services.yaml:/config/services.yaml:ro
+      - ${PODMAN_SOCKET:-/run/podman/podman.sock}:/run/podman/podman.sock
+      - /usr/bin/nvidia-smi:/usr/bin/nvidia-smi:ro
+    ports:
+      - "127.0.0.1:8095:8095"
+    networks:
+      - models_network
+
+  litellm-proxy:
+    image: ghcr.io/berriai/litellm:main-latest
+    container_name: litellm-proxy-server
+    restart: unless-stopped
+    command: ["--config", "/app/config.yaml", "--port", "4000"]
+    environment:
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:-}
+      UI_USERNAME: ${UI_USERNAME:-}
+      UI_PASSWORD: ${UI_PASSWORD:-}
+      DATABASE_URL: ${DATABASE_URL:-}
+      STORE_MODEL_IN_DB: "True"
+    volumes:
+      - ../llm/config.yaml:/app/config.yaml:ro
+    ports:
+      - "127.0.0.1:4000:4000"
+    networks:
+      - models_network
+      - common_network

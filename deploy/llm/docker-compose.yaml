@@ -1,75 +1,7 @@
 name: llm
 
-# LLM tandem: llama.cpp server and the LiteLLM router in front of it.
-# Decision: adrs/13-llm-namespace.md, adrs/17-qwen4-replaces-qwen38.md.
-#
-# Both services join common_network; the namespace creates no network. The
-# router is the only container with a host publish, and it is loopback-only.
+# qwen4 and litellm-proxy are not defined in this file.
+# Their contract is docs/user_stories/us-26-models-namespace/init.md.
+# This detach is not the cutover (US-31). Container names stay free.
 
-services:
-  # llama.cpp server. The model file is a bind on the model disk; no image build.
-  #
-  # Qwen4-35B-A3B ships as two shards: 1 of 2 holds the model, 2 of 2 holds
-  # only the per-layer n-gram table. The table is kept in system RAM by
-  # --override-tensor, which is what makes 23.66 GB of weights fit the card.
-  #
-  # Measured on the host V100 32 GB (ADR-0018):
-  #   524288 ctx, q4_0 KV, one slot  -> 28861 MiB VRAM, ~30 t/s generation
-  #   262144 ctx, q8_0 KV, one slot  -> 27659 MiB, ~17 t/s
-  #   262144 ctx, q8_0 KV + MTP      -> 30849 MiB, ~15 t/s on real prompts
-  # The MTP draft is not loaded: on real prompts its gain did not repay the
-  # 3.2 GB it costs, and at 524288 it does not fit beside the KV cache.
-  qwen4:
-    image: ghcr.io/ggml-org/llama.cpp:server-cuda12
-    container_name: qwen4
-    restart: unless-stopped
-    devices:
-      - nvidia.com/gpu=all
-    # Inline array, one token per element: podman-compose 1.5 collapses a
-    # block list into a single argv string and llama.cpp rejects it.
-    command: ["--model", "/models/Qwen4-35B-A3B/UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf",
-              "--mmproj", "/models/Qwen4-35B-A3B/mmproj-F16.gguf",
-              "--override-tensor", "per_layer_token_embd=CPU",
-              "--ctx-size", "524288",
-              "--parallel", "1",
-              "-fa", "on",
-              "-ctk", "q4_0",
-              "-ctv", "q4_0",
-              "--port", "4001",
-              "--host", "0.0.0.0",
-              "--api-key", "${LLM_API_KEY}",
-              "-ngl", "-1",
-              "--jinja"]
-    volumes:
-      - /media/aleksey/HardDisk/gguf_models:/models:ro
-    networks:
-      - common_network
-    healthcheck:
-      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:4001/health || exit 1"]
-      interval: 15s
-      timeout: 5s
-      retries: 10
-      start_period: 240s
-
-  # OpenAI-compatible router. Reads config.yaml beside this file.
-  litellm-proxy:
-    image: ghcr.io/berriai/litellm:main-latest
-    container_name: litellm-proxy-server
-    restart: unless-stopped
-    command: ["--config", "/app/config.yaml", "--port", "4000"]
-    env_file:
-      - .env
-    volumes:
-      - ./config.yaml:/app/config.yaml:ro
-    networks:
-      - common_network
-    # Loopback only: the edge proxy forwards lite-llm.filenkov.store to
-    # 127.0.0.1:4000 (Caddyfile). Never a wildcard publish; qwen4 publishes
-    # nothing at all (ADR-0013).
-    ports:
-      - "127.0.0.1:4000:4000"
-
-networks:
-  common_network:
-    external: true
-    name: common_network
+services: {}

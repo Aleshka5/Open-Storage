@@ -17,7 +17,7 @@ It stores nothing. Users, roles, sessions and tokens are Keycloak's; the session
 | State | none on disk |
 | Limits | compose `mem_limit: 160m`. No CPU limit in compose. |
 | Budget | 5500 lines of Go, tests excluded ([ADR-0010](../adrs/10-gateway-line-budget.md)) |
-| Compose | `deploy/auth-gateway/docker-compose.yaml`, service `gateway`, network `open_network` plus product networks |
+| Compose | `deploy/auth-gateway/docker-compose.yaml`, service `gateway`, network `open_network` plus product networks and `models_network` |
 
 One replica. The rate limit is in-process, and a second replica would double it and race the single refresh per subject.
 
@@ -69,10 +69,10 @@ Named in `upstreams`, reached by container name on a shared Docker/podman networ
 | `audio` / `audio_web` | `audio-api:8000` / `frontend:80` | `audio.` | identity v1 on `/api/**`, session on the UI |
 | `grafana` | `grafana:3000` | `observer.` | session; Grafana's own login still applies |
 | `demo` | `demo:80` | `demo.` | session; `/health` public. Namespace [demo](../../demo/init.md) |
-| `switch` | `192.168.1.102:8095` | apex `/api/services` | `X-Service-Token` injected by the gateway |
+| `switch` | `switch:8095` | apex `/api/services` | `X-Service-Token` injected by the gateway. DNS name on `models_network` ([US-26](../../user_stories/us-26-models-namespace/init.md)) |
 | `litellm` | `litellm-proxy-server:4000` | apex `POST /api/chat` | the chat's `llm:` block points here; every model, providers included, resolves at the router ([llm/init.md](../../llm/init.md)) |
 
-Networks: `open_network` for the namespace's own services, plus `image_network`, `rag_network`, `audio_network`, `demo_network`, `deploy_auth_network` — only those the `upstreams` table actually names. The hop for `qwen-image:8000` is `image_network`, created by the [image](../../image/init.md) namespace and declared external here. The image namespace still joins `models_network` as a client of `qwen-inference`; the gateway does not. An extra network is extra attack surface. The gateway does not join `common_network`. `audio_network` is created by the [audio](../../audio/init.md) namespace and declared external here, the same attachment as `rag_network` ([ADR-0011](../../../adrs/11-gateway-joins-rag-network.md)). `demo_network` is created by the [demo](../../demo/init.md) namespace the same way. Postgres, Redis, MinIO, RabbitMQ and Mongo run in the [common](../../common/init.md) namespace. The storage app joins that network itself ([open-storage init](../../open-storage/init.md)).
+Networks: `open_network` for the namespace's own services, plus `image_network`, `rag_network`, `audio_network`, `demo_network`, `deploy_auth_network`, and `models_network`. The hop for `qwen-image:8000` is `image_network`, created by the [image](../../image/init.md) namespace and declared external here. The gateway joins `models_network` (`external: true`) so owl chat can resolve `litellm-proxy-server` and `/api/services` can resolve `switch` ([US-32](../../user_stories/us-32-models-consumers/init.md), [US-26](../../user_stories/us-26-models-namespace/init.md)). The `switch` upstream is `switch:8095`. The gateway does not join `common_network`. `audio_network` is created by the [audio](../../audio/init.md) namespace and declared external here, the same attachment as `rag_network` ([ADR-0011](../../../adrs/11-gateway-joins-rag-network.md)). `demo_network` is created by the [demo](../../demo/init.md) namespace the same way. Postgres, Redis, MinIO, RabbitMQ and Mongo run in the [common](../../common/init.md) namespace. The storage app joins that network itself ([open-storage init](../../open-storage/init.md)).
 Adding a host is one change in four places: `upstreams` and a `hosts` block here, a `services` entry when it has roles, a proxy site block, and a DNS name. A service with roles also needs `svc:<name>:{admin,family,blocked}` in the realm ([idp init](../idp/init.md)).
 
 ## Identity

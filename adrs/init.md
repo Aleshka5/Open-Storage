@@ -17,4 +17,7 @@
 - ([17-qwen4-replaces-qwen38.md](17-qwen4-replaces-qwen38.md)) - Qwen4-35B-A3B `UD-Q4_K_M` replaces the dense qwen3.8 server in `llm`: container `qwen4`, DNS `qwen4:4001`, router group `qwen4`, engram table in system RAM.
 - ([18-qwen4-context-and-kv.md](18-qwen4-context-and-kv.md)) - `qwen4` runs 524288 context, one slot, `-fa on`, `q4_0` KV and no MTP draft: the deepest card budget that still answers at ~30 t/s.
 - ([19-image-namespace.md](19-image-namespace.md)) - qwen-image-service becomes the `image` namespace: `image_network` for the gateway hop, Mongo, MinIO and RabbitMQ on `common_network`, `models_network` only as a client of `qwen-inference`, a flush of `qimg` with no key rewrite, and `X-Auth-Subject` with no UUID check.
+- ([20-models-namespace.md](20-models-namespace.md)) - Model runtimes, LiteLLM, and Switch become the `models` namespace: Switch starts and stops inference only, LiteLLM is a compose service, and `litellm-proxy-server` joins `common_network` for `db_litellm`.
+- ([21-models-cutover.md](21-models-cutover.md)) - The models cutover: the catalogue is inference only, the compose starts Switch and LiteLLM, inference rows stay off until US-33, and DNS is the container name.
+- ([22-image-monolith-only.md](22-image-monolith-only.md)) - Image generation in `models` is catalogue id `image` / `qwen-inference` only; `qwen-embed` is not a runtime.
 

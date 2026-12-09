@@ -1,19 +1,20 @@
 # llm
 
-The chat model tandem. One llama.cpp server holds the weights, one LiteLLM router in front of it answers OpenAI-compatible calls. The namespace decision is [ADR-0013](../../adrs/13-llm-namespace.md); the model swap is [ADR-0017](../../adrs/17-qwen4-replaces-qwen38.md). Both services join `common_network`; the namespace creates no network.
+[docker-compose.yaml](../../deploy/llm/docker-compose.yaml) does not define the llama.cpp server or the LiteLLM router. `qwen4` is an inference runtime Switch starts. `litellm-proxy` (container `litellm-proxy-server`) is a compose service in [deploy/models](../../deploy/models/docker-compose.yaml). Switch does not start or stop it. The contract is [US-26](../user_stories/us-26-models-namespace/init.md) and [ADR-0021](../../adrs/21-models-cutover.md). This detach is not the cutover. [US-31](../user_stories/us-31-models-stand-up/init.md) is.
 
-## Services
+[ADR-0013](../../adrs/13-llm-namespace.md) and [ADR-0017](../../adrs/17-qwen4-replaces-qwen38.md) still record the tandem this namespace shipped. They are not revoked. [docs/init.md](../init.md) still lists both processes under `llm`. [ADR-0020](../../adrs/20-models-namespace.md) still points at this compose as where `qwen4` is defined. Those pages were not edited with this detach.
 
-| Service | Container | DNS name | Port | Host publish | State |
-|---|---|---|---|---|---|
-| `qwen4` | `qwen4` | `qwen4` | 4001 | no | bind `/media/aleksey/HardDisk/gguf_models:/models`, read-only |
-| `litellm-proxy` | `litellm-proxy-server` | `litellm-proxy-server` | 4000 | `127.0.0.1:4000` only, for the proxy's `lite-llm.` forward | `db_litellm` in the `common` Postgres |
+Catalogue id `llm` still names `qwen38`. That name is not the process removed from this compose.
 
-The server image is `ghcr.io/ggml-org/llama.cpp:server-cuda12` and takes the whole card (`nvidia.com/gpu=all`, `-ngl -1`). The router image is `ghcr.io/berriai/litellm:main-latest` and reads [config.yaml](../../deploy/llm/config.yaml).
+## Router URL
+
+Consumers keep `litellm-proxy-server:4000`. The gateway's owl chat and `rag` `chat` call that name. Both join `models_network` and wait ([US-32](../user_stories/us-32-models-consumers/init.md)). The name matches the container. Runtime behaviour is [US-26](../user_stories/us-26-models-namespace/init.md). Provider keys (DeepSeek included) live in the router config, not with the caller. The old direct `qwen38:4001` upstream and the `llm.filenkov.store` host route are removed from the gateway: one entry point per meaning.
 
 ## The model
 
-`Qwen4-35B-A3B`, quant `UD-Q4_K_M` from `unsloth/Qwen4-35B-A3B-GGUF`, Apache-2.0. A vision MoE: 35B parameters with 3B active.
+The quant, the serving flags, and `db_litellm` stay recorded here. This compose does not run the server or the router.
+
+`Qwen4-35B-A3B`, quant `UD-Q4_K_M` from `unsloth/Qwen4-35B-A3B-GGUF`, Apache-2.0. A vision MoE: 35B parameters with 3B active. The swap is [ADR-0017](../../adrs/17-qwen4-replaces-qwen38.md).
 
 A Qwen4 quant in that repository is two shards. Shard 1 of 2 holds the model, 23.66 GB. Shard 2 of 2 holds only the per-layer n-gram table (`per_layer_token_embd`, 128 x 160 M), 11.52 GB, and the `engram/` directory holds that same table at other precisions. `Qwen4-35B-A3B-engram-IQ4_NL.gguf_file` is the table the quant already ships, saved as slot 2 of 2 under the quant's file name.
 
@@ -30,39 +31,26 @@ The serving flags are [ADR-0018](../../adrs/18-qwen4-context-and-kv.md): 524288 
 
 `--reasoning` is not set, so the server keeps the model's default: thinking on, `reasoning_effort=high`. A consumer that wants no thoughts passes `reasoning_effort=off` per request. Passing it at server start does not work: the chat template raises `Conflicting thinking settings` on every request that asks for no thinking, and the request fails with a 500.
 
-The router holds keep-alive connections to `qwen4:4001` and does not re-resolve the name when the server is recreated: restart `litellm-proxy-server` after any `qwen4` recreation, or every completion fails with a 500 `Connection error` while the server is healthy. The failure and its diagnosis are in [ADR-0018](../../adrs/18-qwen4-context-and-kv.md).
+The router holds keep-alive connections to `qwen4:4001` and does not re-resolve the name when the server is recreated: restart `litellm-proxy-server` after any `qwen4` recreation, or every completion fails with a 500 `Connection error` while the server is healthy. The failure and its diagnosis are in [ADR-0018](../../adrs/18-qwen4-context-and-kv.md). This compose does not start either process.
 
 The server serves text and images. The vision projector is `mmproj-F16.gguf`, a `qwen3vl_merger` CLIP encoder with 27 blocks and 768 px input; there is no audio encoder, so speech needs the `audio` namespace's ASR in front of it. Video is sent as `video_url` in the API and has no separate encoder: the request carries frames. `--image-max-tokens` is unset, so an image is capped at 2116 tokens, below the 4096 the model supports.
 
-`config.yaml` maps a public model name to a server. The router resolves each `api_base` on `common_network`, so the name in that file has to be a container name on that network. `qwen3.6` names `qwen36:4002`; no such container runs, so that model group fails with a connection error until one joins the network.
+[config.yaml](../../deploy/llm/config.yaml) remains beside the compose file. This compose does not mount it. It maps a public model name to a server and names `qwen4:4001`. `qwen3.6` names `qwen36:4002`; no such container is defined in this file.
 
-## Env
-
-[`.env`](../../deploy/llm/.env.example) carries `LLM_API_KEY`, `LITELLM_MASTER_KEY`, `UI_USERNAME`, `UI_PASSWORD`, `DATABASE_URL`, `STORE_MODEL_IN_DB`. Both services read `LLM_API_KEY`: llama.cpp as `--api-key`, the router through `os.environ/LLM_API_KEY`. The key is not in `config.yaml`.
-
-`make doctor` in `deploy/llm/` fails when `LLM_API_KEY`, `LITELLM_MASTER_KEY` or `DATABASE_URL` is empty, or when the compose file does not parse.
-
-## Network reach
-
-The router and the server both join `common_network`, and nothing else. The router reaches the server as `qwen4:4001`. Every LLM consumer in the system — products and the gateway's owl chat — calls the router as `litellm-proxy-server:4000` on `common_network`; provider keys (DeepSeek included) live in the router's config, not with the caller. The old direct `qwen38:4001` upstream and the `llm.filenkov.store` host route are removed from the gateway: one entry point per meaning. `llm_network` is not joined: it was the old script's private bridge and carries no member.
+`db_litellm` stays in the `common` Postgres. [`.env.example`](../../deploy/llm/.env.example) still names `DATABASE_URL` for that database, plus `LLM_API_KEY`, `LITELLM_MASTER_KEY`, `UI_USERNAME`, `UI_PASSWORD`, and `STORE_MODEL_IN_DB`. This compose does not interpolate those keys. `make doctor` in `deploy/llm/` still fails when `LLM_API_KEY`, `LITELLM_MASTER_KEY`, or `DATABASE_URL` is empty, or when the compose file does not parse. That check is the Makefile, which this change does not edit.
 
 ## Schema
 
 ```mermaid
 flowchart TB
-  subgraph CM["common namespace - common_network"]
-    PG[("postgres :5432")]
-    LR["litellm-proxy-server :4000"]
-    QS["qwen4 :4001<br/>llama.cpp"]
+  subgraph LLM["llm compose"]
+    EMPTY["no qwen4<br/>no litellm-proxy"]
   end
 
   GW["auth-gateway"]
-  PR["edge proxy"]
   RC["rag chat"]
+  URL["litellm-proxy-server:4000<br/>models_network"]
 
-  GW -->|"OpenAI chat"| LR
-  RC -->|"chat/completions"| LR
-  LR -->|"api_base qwen4:4001"| QS
-  LR -->|"db_litellm"| PG
-  PR -->|"lite-llm.filenkov.store"| LR
+  GW -->|"OpenAI chat"| URL
+  RC -->|"chat/completions"| URL
 ```

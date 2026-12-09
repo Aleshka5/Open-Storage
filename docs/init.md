@@ -22,14 +22,17 @@ Every host on `filenkov.store` enters through the proxy. The gateway authenticat
     - Description: A recording becomes a phrase chat, and a voice note is recognized as speech happens. The gateway is the only inbound path and joins `audio_network`. Mongo, MinIO, RabbitMQ and the Redis GPU lease are the [common](common/init.md) services; Qdrant stays here.
     - Detail inside the block: [audio/init.md](audio/init.md). The host and the upstreams are [upstreams](auth-gateway/external-contracts/upstreams.md).
  - image: qwen-image, qimg-processor, qimg-orchestrator
-    - Description: The image product. `qwen-image` is the only inbound path and joins `image_network`. Mongo, MinIO and RabbitMQ are the [common](common/init.md) services. `qwen-inference` stays outside the block, on `models_network`.
+    - Description: The image product. `qwen-image` is the only inbound path and joins `image_network`. Mongo, MinIO and RabbitMQ are the [common](common/init.md) services. The client hop is [US-32](user_stories/us-32-models-consumers/init.md).
     - Detail inside the block: [image/init.md](image/init.md). The gateway is [gateway](auth-gateway/gateway/init.md).
  - demo: frontend
     - Description: The infrastructure map. One static page on `demo_network`. The gateway is the only inbound path.
     - Detail inside the block: [demo/init.md](demo/init.md).
  - llm: qwen4 (llama.cpp), litellm-proxy-server
-    - Description: The chat model tandem. The router answers every OpenAI-compatible call in the system — products and the gateway's own owl chat included — and forwards each model group to its server by name on `common_network`. Its bookkeeping is the `common` Postgres (`db_litellm`). The gateway reaches the router as `litellm-proxy-server:4000`; the proxy serves `lite-llm.` itself.
+    - Description: The chat model tandem. Its bookkeeping is the `common` Postgres (`db_litellm`). Callers reach `litellm-proxy-server:4000` on `models_network` and wait ([US-32](user_stories/us-32-models-consumers/init.md)). Router behaviour stays [llm/init.md](llm/init.md). The proxy serves `lite-llm.` itself.
     - Detail inside the block: [llm/init.md](llm/init.md).
+ - models: switch, litellm-proxy-server
+    - Description: Inference runtimes and Switch on `models_network`. The compose starts Switch and LiteLLM. Switch does not start LiteLLM. The catalogue defines the inference runtimes. Consumers join that network and wait ([US-32](user_stories/us-32-models-consumers/init.md), [US-26](user_stories/us-26-models-namespace/init.md)).
+    - Detail inside the block: [models/init.md](models/init.md).
 
 A namespace gets a directory when its first service exists. The shape is ([repository-layout.md](repository-layout.md)).
 
@@ -51,7 +54,7 @@ flowchart TB
   LM["llm:<br/>qwen4, litellm-proxy-server"]
   CM["common:<br/>postgres, redis, minio, rabbitmq, mongo"]
   HM("hermes<br/>host 127.0.0.1:9119<br/>no SSO, LAN only")
-  QI["qwen-inference"]
+  MD["models:<br/>switch"]
 
   W -->|"TLS 443"| AG
   V -->|"TLS 443"| AG
@@ -66,8 +69,8 @@ flowchart TB
   RG -->|"mongo, minio, rabbit"| CM
   AU -->|"mongo, minio, rabbit, redis"| CM
   IM -->|"mongo, minio, rabbit"| CM
-  IM -.->|"qwen-inference:8010"| QI
-  AG -->|"owl chat, litellm-proxy-server:4000"| LM
+  IM -.->|"qwen-inference:8010"| MD
+  AG -->|"owl chat, litellm-proxy-server:4000"| MD
   LM -->|"api_base qwen4:4001"| LM
   LM -->|"db_litellm"| CM
   G -->|"redirect_uri"| AG
@@ -85,8 +88,8 @@ The internals of `auth-gateway` — proxy, gateway, idp, idp_db, resume-page, th
 | storage | resource | `app:8000` on `open_network`. The namespace is [open-storage/init.md](open-storage/init.md) |
 | common data | resource | `postgres:5432`, `redis:6379`, `minio:9000` on `common_network`. RabbitMQ (`rabbitmq`, alias `rabbit`) and `mongo:27017` are on that network for other products. The namespace is [common/init.md](common/init.md) |
 | hermes | resource | Forwarded by proxy, never reach gateway, keeps its own authentication |
-| llm router | resource | `litellm-proxy-server:4000` on `common_network`: every LLM caller in the system — the gateway's owl chat and `rag/chat` (`LLM_BASE_URL`) — resolves model groups here. Provider keys, DeepSeek included, live at the router. The namespace is [llm/init.md](llm/init.md) |
-| llm router (owl chat) | action | `POST /api/chat` on the apex host, served by the gateway itself through `litellm-proxy-server:4000` on `common_network` |
+| llm router | resource | `litellm-proxy-server:4000` on `models_network`. Callers wait ([US-32](user_stories/us-32-models-consumers/init.md)). Router behaviour is [llm/init.md](llm/init.md) |
+| llm router (owl chat) | action | `POST /api/chat` on the apex host, served by the gateway through `litellm-proxy-server:4000` ([US-32](user_stories/us-32-models-consumers/init.md)) |
 
 Upstream names, hosts and per-host policy rows are owned by ([upstreams](auth-gateway/external-contracts/upstreams.md)). The consumer-side obligations are ([identity v1](auth-gateway/external-contracts/identity-v1.md)).
 

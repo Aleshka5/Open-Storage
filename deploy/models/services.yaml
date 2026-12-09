@@ -1,0 +1,280 @@
+# Catalogue of inference runtimes. Switch starts and stops these containers
+# only. LiteLLM is not a row: deploy/models/docker-compose.yaml starts it.
+# A new row is stored as desired off; this file has no desired vertex.
+# DNS name is the container name. Every container joins models_network.
+# It also joins common_network only when its own env calls a common data
+# service by DNS: audio-diarizer and asr-worker. No aliases. No third network.
+# Serving flags are the ones recovered from the detached composes and from the
+# Switch catalogue row for `image`.
+
+host:
+  ram_reserve_mib: 8192
+  vram_reserve_mib: 1536
+  vram_device: 0
+  reconcile_interval_s: 15
+  observe_cache_s: 2
+  sample: live
+  network: models_network
+
+defaults:
+  stop_grace_s: 30
+  startup_timeout_s: 300
+  health_timeout_s: 5
+  health_interval_s: 2
+  memory_headroom_mib: 2048
+
+services:
+  - id: qwen4
+    title: "LLM (Qwen4-35B-A3B, llama.cpp)"
+    kind: llm
+    container_name: qwen4
+    preemptible: false
+    consumers: ["gateway", "rag chat"]
+    notes:
+      - "llama.cpp server-cuda12, not vLLM. Flags and the 28861 MiB measurement are owned by the llm page and ADR-0018."
+      - "RAM claim is the 11.52 GB n-gram table, not a measured RSS."
+      - "no CPU profile: the detached compose requested the GPU and -ngl -1"
+    health: {url: "http://qwen4:4001/health", timeout_s: 5}
+    profiles:
+      gpu:
+        image: ghcr.io/ggml-org/llama.cpp:server-cuda12
+        networks: [models_network]
+        devices: ["nvidia.com/gpu=all"]
+        volumes: ["/media/aleksey/HardDisk/gguf_models:/models:ro"]
+        command:
+          - "--model"
+          - "/models/Qwen4-35B-A3B/UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf"
+          - "--mmproj"
+          - "/models/Qwen4-35B-A3B/mmproj-F16.gguf"
+          - "--override-tensor"
+          - "per_layer_token_embd=CPU"
+          - "--ctx-size"
+          - "524288"
+          - "--parallel"
+          - "1"
+          - "-fa"
+          - "on"
+          - "-ctk"
+          - "q4_0"
+          - "-ctv"
+          - "q4_0"
+          - "--port"
+          - "4001"
+          - "--host"
+          - "0.0.0.0"
+          - "--api-key"
+          - "${LLM_API_KEY}"
+          - "-ngl"
+          - "-1"
+          - "--jinja"
+        claim: {ram_mib: 11796, vram_mib: 28861}
+        startup_timeout_s: 240
+
+  - id: ocr
+    title: "OCR"
+    kind: ocr
+    container_name: ocr
+    preemptible: true
+    consumers: ["rag processor"]
+    notes:
+      - "cpu image and OCR_LLAMA_NGL=0, as the detached rag compose. No gpu profile and no GPU device."
+      - "the detached compose recorded no memory claim"
+      - "text route stays POST /ocr. Volume name is the one podman compose created for that service."
+      - "container name is the consumer DNS name ocr. There is no network alias."
+    health: {url: "http://ocr:8090/health", timeout_s: 5}
+    profiles:
+      cpu:
+        image: ${REGISTRY}/rag/ocr:${IMAGE_TAG}
+        networks: [models_network]
+        volumes: ["rag_ocr_cache:/var/cache/huggingface"]
+        env:
+          OCR_PORT: "8090"
+          OCR_MODEL: "surya-ocr-2"
+          OCR_TIMEOUT: "120"
+          OCR_LLAMA_URL: "http://127.0.0.1:8092"
+          OCR_LLAMA_NGL: "0"
+          HF_TOKEN: "${HF_TOKEN}"
+          LOG_LEVEL: "info"
+        claim: {ram_mib: 0, vram_mib: 0}
+
+  - id: embedding
+    title: "Embedder (text and photo)"
+    kind: embedding
+    container_name: embedding
+    preemptible: true
+    consumers: ["rag chat", "rag processor"]
+    notes:
+      - "one process: POST /embed and POST /embed/image. The rag text and photo embedder."
+      - "cpu image and EMBEDDING_LLAMA_NGL=0, as the detached rag compose. No gpu profile and no GPU device."
+      - "the detached compose recorded no memory claim"
+      - "container name is the consumer DNS name embedding. There is no network alias."
+    health: {url: "http://embedding:8091/health", timeout_s: 5}
+    profiles:
+      cpu:
+        image: ${REGISTRY}/rag/embedding:${IMAGE_TAG}
+        networks: [models_network]
+        volumes: ["rag_embedding_cache:/var/cache/huggingface"]
+        env:
+          EMBEDDING_PORT: "8091"
+          EMBEDDING_MODEL: "google/embeddinggemma-2"
+          EMBEDDING_GGUF: "embeddinggemma-2-Q8_0.gguf"
+          EMBEDDING_MMPROJ: "mmproj-embeddinggemma-2-Q8_0.gguf"
+          EMBEDDING_LLAMA_URL: "http://127.0.0.1:8092"
+          EMBEDDING_LLAMA_NGL: "0"
+          EMBEDDING_CONTEXT: "2048"
+          EMBEDDING_DIM: "768"
+          EMBEDDING_MAX_TOKENS: "1024"
+          EMBEDDING_BATCH_SIZE: "16"
+          EMBEDDING_MAX_IMAGES: "4"
+          EMBEDDING_MAX_IMAGE_BYTES: "10485760"
+          EMBEDDING_TIMEOUT: "30"
+          HF_TOKEN: "${HF_TOKEN}"
+          LOG_LEVEL: "info"
+        claim: {ram_mib: 0, vram_mib: 0}
+
+  - id: diarizer
+    title: "Diarizer"
+    kind: diarizer
+    container_name: audio-diarizer
+    preemptible: true
+    consumers: ["audio"]
+    notes:
+      - "GPU device nvidia.com/gpu=0 and DEVICE=cuda, as the detached audio compose. The speaker embedder stays in this process."
+      - "the Redis GPU lease URL is still in the env. It is not a second switch. mongo, minio, rabbit, and redis are common data services, so this container joins common_network."
+      - "the detached compose recorded no memory claim"
+    health: {url: "http://audio-diarizer:8000/health", timeout_s: 10}
+    profiles:
+      gpu:
+        image: ${REGISTRY}/audio/diarizer:${IMAGE_TAG}
+        networks: [models_network, common_network]
+        devices: ["nvidia.com/gpu=0"]
+        volumes: ["audio_ns_hf:/models/hf"]
+        env:
+          MONGO_URL: "mongodb://mongo:27017"
+          MONGO_DB: "audio"
+          S3_ENDPOINT_URL: "http://minio:9000"
+          S3_BUCKET: "audio"
+          S3_ACCESS_KEY: "${S3_ACCESS_KEY}"
+          S3_SECRET_KEY: "${S3_SECRET_KEY}"
+          S3_REGION: "us-east-1"
+          S3_USE_PATH_STYLE: "true"
+          RABBITMQ_URL: "${RABBITMQ_URL}"
+          LOG_LEVEL: "info"
+          HF_TOKEN: "${HF_TOKEN}"
+          HF_HOME: "/models/hf"
+          HF_HUB_OFFLINE: "0"
+          DIARIZATION_MODEL: "pyannote/speaker-diarization-community-1"
+          DEVICE: "cuda"
+          GPU_LEASE_URL: "redis://redis:6379"
+          GPU_LEASE_TTL_MS: "30000"
+          GPU_LEASE_HEARTBEAT_MS: "5000"
+          SCRATCH_DIR: "/tmp/audio"
+          SCRATCH_CLEANUP_MINUTES: "120"
+          MIN_EMBED_SECONDS: "1.0"
+          RABBITMQ_PREFETCH: "1"
+        claim: {ram_mib: 0, vram_mib: 0}
+        startup_timeout_s: 120
+
+  - id: asr-worker
+    title: "ASR worker"
+    kind: asr
+    container_name: asr-worker
+    preemptible: true
+    consumers: ["audio-api"]
+    notes:
+      - "GPU device nvidia.com/gpu=0 and DEVICE=cuda, as the detached audio compose"
+      - "the Redis GPU lease URL is still in the env. It is not a second switch. mongo, minio, rabbit, and redis are common data services, so this container joins common_network."
+      - "RAM claim is 8192 MiB. A claim of 0 plus the 2048 MiB headroom OOM-killed the process (exit 137) while NeMo loaded parakeet."
+      - "container name is the consumer DNS name asr-worker. There is no network alias."
+    health: {url: "http://asr-worker:8020/health", timeout_s: 10}
+    profiles:
+      gpu:
+        image: ${REGISTRY}/audio/asr-worker:${IMAGE_TAG}
+        networks: [models_network, common_network]
+        devices: ["nvidia.com/gpu=0"]
+        volumes: ["audio_ns_hf:/models/hf"]
+        command:
+          - "/srv/.venv/bin/uvicorn"
+          - "app.main:app"
+          - "--host"
+          - "0.0.0.0"
+          - "--port"
+          - "8020"
+          - "--ws"
+          - "websockets-sansio"
+        env:
+          MONGO_URL: "mongodb://mongo:27017"
+          MONGO_DB: "audio"
+          S3_ENDPOINT_URL: "http://minio:9000"
+          S3_BUCKET: "audio"
+          S3_ACCESS_KEY: "${S3_ACCESS_KEY}"
+          S3_SECRET_KEY: "${S3_SECRET_KEY}"
+          S3_REGION: "us-east-1"
+          S3_USE_PATH_STYLE: "true"
+          RABBITMQ_URL: "${RABBITMQ_URL}"
+          LOG_LEVEL: "info"
+          HF_TOKEN: "${HF_TOKEN}"
+          HF_HOME: "/models/hf"
+          ASR_MODEL: "nvidia/parakeet-tdt-0.6b-v3"
+          ASR_REVISION: "541d1f99c6b0c3cd0b11a95167540bb8edefd82b"
+          DEVICE: "cuda"
+          GPU_LEASE_URL: "redis://redis:6379"
+          GPU_LEASE_TTL_MS: "30000"
+          STREAM_URL_BIND: "0.0.0.0:8020"
+          MAX_STREAM_SESSIONS: "1"
+          BATCH_MAX_TURNS: "8"
+          BATCH_MAX_SECONDS: "60"
+          ASR_GPU_BATCH_SIZE: "8"
+          RABBITMQ_PREFETCH: "1"
+        claim: {ram_mib: 8192, vram_mib: 0}
+        startup_timeout_s: 180
+
+  - id: image
+    title: "Image Gen (Qwen-Image 2.1)"
+    kind: image
+    container_name: qwen-inference
+    preemptible: true
+    consumers: ["qwen-image"]
+    notes:
+      - "recovered from the Switch catalogue row id image. No CPU profile."
+      - "not image-vae and not image-dit"
+    health: {url: "http://qwen-inference:8010/healthz", timeout_s: 10}
+    profiles:
+      gpu:
+        image: localhost/qwen-inference:latest
+        networks: [models_network]
+        ports: ["127.0.0.1:18010:8010"]
+        devices: ["nvidia.com/gpu=all"]
+        volumes: ["qwen-hf-cache:/data/huggingface"]
+        shm_size: "8g"
+        memory_limit_mib: 36864
+        calibrate_vram: false
+        env:
+          DEVICE: "cuda"
+          MEMORY_MODE: "offload"
+          TEXT_ENCODER_DEVICE: "cpu"
+          TEXT_ENCODER_GPU_LAYERS: "8"
+          TEXT_ENCODER_GPU_VISION: "true"
+          TEXT_ENCODER_DTYPE: "float16"
+          ATTENTION_BACKEND: "native"
+          VAE_TILING: "true"
+          VAE_SLICING: "true"
+          VAE_TILE_SIZE: "1536"
+          PIPELINE_CLASS: "auto"
+          PRELOAD_MODEL: "true"
+          HF_HOME: "/data/huggingface"
+          HF_XET_HIGH_PERFORMANCE: "1"
+          MODEL_ID: "/data/huggingface/Qwen-Image-2.1"
+          PORT: "8010"
+          MAX_STEPS: "60"
+          DEFAULT_STEPS: "40"
+          DEFAULT_TRUE_CFG_SCALE: "1.0"
+          MIN_SIDE: "512"
+          MAX_SIDE: "2752"
+          MAX_IMAGES: "10"
+          MAX_UPLOAD_MB: "60"
+          HF_TOKEN: "${HF_TOKEN}"
+        claim: {ram_mib: 34816, vram_mib: 28672}
+        vram_per_reference_mib: 1024
+        startup_timeout_s: 600
+        stop_grace_s: 60

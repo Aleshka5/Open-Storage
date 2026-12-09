@@ -45,10 +45,8 @@ upstreams:
   audio_web: "frontend:80"
   demo: "demo:80"
   grafana: "grafana:3000"
-  # The control plane runs on the host and needs nvidia-smi, so it is reached on
-  # the LAN address. host.docker.internal resolves to 169.254.1.2 under rootless
-  # podman 5.7 and that address does not answer from inside a container.
-  switch: "192.168.1.102:8095"
+  # Container name on models_network. DNS name is the container name (US-26).
+  switch: "switch:8095"
   litellm: "litellm-proxy-server:4000"
 
 # The owl's model, OpenAI-compatible. Optional as a whole: an incomplete block

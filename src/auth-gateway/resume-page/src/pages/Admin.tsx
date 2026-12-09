@@ -67,6 +67,16 @@ function stateText(service: ManagedService, pending: boolean): string {
   return 'off'
 }
 
+/** Probe result already on the snapshot. Missing health stays blank. */
+function healthText(service: ManagedService): string | null {
+  const health = service.health
+  if (health == null) return null
+  const parts = [`health ${health.ok ? 'ok' : 'not ok'}`]
+  if (health.detail) parts.push(health.detail)
+  if (health.checked_at) parts.push(health.checked_at)
+  return parts.join(' · ')
+}
+
 function serviceMemory(service: ManagedService): {
   ram: number
   ramMeasured: boolean
@@ -206,11 +216,13 @@ function ServicesSection() {
                 {snapshot.services.map((service) => {
                   const uses = serviceMemory(service)
                   const pending = pendingId === service.id
+                  const health = healthText(service)
                   return (
                     <tr key={service.id}>
                       <td>{service.title}</td>
                       <td className={service.state === 'failed' ? 'status-blocked' : undefined}>
-                        {stateText(service, pending)}
+                        <div>{stateText(service, pending)}</div>
+                        {health ? <div className="muted">{health}</div> : null}
                       </td>
                       <td>
                         <div>

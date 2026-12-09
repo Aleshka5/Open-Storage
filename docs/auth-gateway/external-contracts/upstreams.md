@@ -12,7 +12,7 @@ Applications outside this namespace. Gateway reaches them by the upstream name. 
 | observer | `grafana:3000` | `observer.filenkov.store` | `session`, plus Grafana's own login. `/api/health` public |
 | demo | `demo:80` on `demo_network` | `demo.filenkov.store` | `session` except `/health`. Namespace [demo/init.md](../../demo/init.md) |
 | meet | `127.0.0.1:8000` from Caddy | `meet.filenkov.store` | Not a gateway host. No SSO. LAN / WireGuard gate is in Caddy. |
-| switch | `192.168.1.102:8095` (LAN address; `host.docker.internal` does not answer under rootless podman) | `filenkov.store` `/api/services` | `GET` is `session`, the rest is `admin`. Gateway injects `X-Service-Token`. |
+| switch | `switch:8095` on `models_network` ([US-26](../../user_stories/us-26-models-namespace/init.md)) | `filenkov.store` `/api/services` | `GET` is `session`, the rest is `admin`. Gateway injects `X-Service-Token`. |
 | litellm | `litellm-proxy-server:4000` | none | Declared in `upstreams` and read by the in-process owl: `POST /api/chat` goes through the `llm:` block pointing at this address ([llm/init.md](../../llm/init.md)). No host route names it. |
 
 `hermes.filenkov.store` and `lite-llm.filenkov.store` are not in this table. Proxy forwards them to local ports. They keep their own authentication.

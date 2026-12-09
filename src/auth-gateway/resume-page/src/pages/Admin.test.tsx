@@ -63,6 +63,7 @@ function renderAdmin() {
 type Overrides = {
   session?: Session
   users?: Account[]
+  services?: ServicesSnapshot
   list?: () => Response | Promise<Response>
   admin?: (url: string, body: unknown) => Response | Promise<Response>
   enabled?: (url: string, body: unknown) => Response | Promise<Response>
@@ -76,7 +77,7 @@ function stubAdmin(overrides: Overrides = {}) {
     const body = init?.body ? JSON.parse(String(init.body)) : null
 
     if (url === '/auth/session') return jsonResponse(overrides.session ?? admin)
-    if (url === '/api/services') return jsonResponse(servicesSnapshot())
+    if (url === '/api/services') return jsonResponse(overrides.services ?? servicesSnapshot())
     if (url === '/admin/users' && method === 'GET') {
       if (overrides.list) return overrides.list()
       const users = overrides.users ?? [bossAccount, annAccount]
@@ -310,6 +311,49 @@ describe('Admin', () => {
     const services = await screen.findByRole('table', { name: 'Services' })
     expect(within(services).getByText('OCR')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Services', level: 2 })).toBeInTheDocument()
+  })
+
+  it('shows probe health and Off, CPU, and GPU, and disables an unavailable profile', async () => {
+    const checked = '2026-12-09T10:00:00Z'
+    stubAdmin({
+      services: {
+        host: servicesSnapshot().host,
+        services: [
+          managedService({
+            id: 'embedding',
+            title: 'Embedder (text and photo)',
+            state: 'ready',
+            mode: 'cpu',
+            desired_state: 'cpu',
+            unavailable_states: { gpu: { reason: 'no gpu profile' } },
+            health: { ok: true, checked_at: checked, detail: 'healthy' },
+          }),
+          managedService({
+            id: 'image',
+            title: 'Image Gen',
+            unavailable_states: { cpu: { reason: 'no cpu profile' } },
+            health: { ok: false, checked_at: checked, detail: 'absent' },
+          }),
+        ],
+      },
+    })
+    renderAdmin()
+
+    const services = await screen.findByRole('table', { name: 'Services' })
+    expect(within(services).getByText('Embedder (text and photo)')).toBeInTheDocument()
+    expect(within(services).getByText('Image Gen')).toBeInTheDocument()
+    expect(within(services).getByText(`health ok · healthy · ${checked}`)).toBeInTheDocument()
+    expect(within(services).getByText(`health not ok · absent · ${checked}`)).toBeInTheDocument()
+
+    const embedding = within(services).getByRole('group', { name: 'Embedder (text and photo) runtime' })
+    expect(within(embedding).getByRole('button', { name: 'Off' })).toBeEnabled()
+    expect(within(embedding).getByRole('button', { name: 'CPU' })).toBeEnabled()
+    expect(within(embedding).getByRole('button', { name: 'GPU' })).toBeDisabled()
+
+    const image = within(services).getByRole('group', { name: 'Image Gen runtime' })
+    expect(within(image).getByRole('button', { name: 'Off' })).toBeEnabled()
+    expect(within(image).getByRole('button', { name: 'CPU' })).toBeDisabled()
+    expect(within(image).getByRole('button', { name: 'GPU' })).toBeEnabled()
   })
 })
 

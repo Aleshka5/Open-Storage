@@ -4,26 +4,37 @@ name: audio
 # Decision: adrs/12-audio-namespace.md.
 # Published image names: docs/images.md. Qdrant stays on its upstream registry.
 #
-# Volumes qdrant_storage and hf_home are new and empty. Their names are not the
-# old project volumes audio_qdrant_storage and audio_hf_home. This file does not
-# mount those, and it does not dump Mongo database `audio` or MinIO bucket `audio`.
+# diarizer (container audio-diarizer) and asr-worker (container audio-asr-worker)
+# are not defined in this file. Their contract is
+# docs/user_stories/us-26-models-namespace/init.md.
+# This detach is not the cutover (US-31). audio-api joins models_network and
+# waits. This file does not start those containers and does not request a GPU.
+# ASR_STREAM_URL stays ws://asr-worker:8020/v1/stream. That host is not the
+# container name audio-asr-worker.
+#
+# Volume qdrant_storage is new and empty. Its name is not the old project
+# volume audio_qdrant_storage. This file does not mount that volume, does not
+# define audio_ns_hf, and does not dump Mongo database `audio` or MinIO
+# bucket `audio`.
 
 networks:
   # Created here. The auth-gateway declares it external and joins it.
   audio_network:
     name: audio_network
-  # Service-to-service: audio-api, workers, qdrant. Not external.
+  # Service-to-service: audio-api and qdrant. Not external.
   audio_internal:
     name: audio_internal
   common_network:
     external: true
     name: common_network
+  # audio-api waits here. This file does not start a model.
+  models_network:
+    external: true
+    name: models_network
 
 volumes:
   qdrant_storage:
     name: audio_ns_qdrant
-  hf_home:
-    name: audio_ns_hf
 
 x-data-env: &data-env
   MONGO_URL: mongodb://mongo:27017
@@ -91,14 +102,11 @@ services:
     depends_on:
       qdrant:
         condition: service_healthy
-      diarizer:
-        condition: service_healthy
-      asr-worker:
-        condition: service_healthy
     networks:
       audio_network: {}
       audio_internal: {}
       common_network: {}
+      models_network: {}
     healthcheck:
       test:
         - CMD
@@ -112,100 +120,3 @@ services:
       timeout: 10s
       retries: 5
       start_period: 30s
-
-  diarizer:
-    build:
-      context: ../../src/audio/diarizer
-    image: ${REGISTRY:?REGISTRY is required}/audio/diarizer:${IMAGE_TAG:-latest}
-    container_name: audio-diarizer
-    restart: unless-stopped
-    environment:
-      <<: *data-env
-      HF_TOKEN: ${HF_TOKEN:?HF_TOKEN is required}
-      HF_HOME: /models/hf
-      HF_HUB_OFFLINE: ${HF_HUB_OFFLINE:-0}
-      DIARIZATION_MODEL: ${DIARIZATION_MODEL:-pyannote/speaker-diarization-community-1}
-      DIARIZATION_REVISION: ${DIARIZATION_REVISION:-}
-      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-}
-      EMBEDDING_REVISION: ${EMBEDDING_REVISION:-}
-      DEVICE: ${DEVICE:-cuda}
-      GPU_LEASE_URL: redis://redis:6379
-      GPU_LEASE_TTL_MS: ${GPU_LEASE_TTL_MS:-30000}
-      GPU_LEASE_HEARTBEAT_MS: ${GPU_LEASE_HEARTBEAT_MS:-5000}
-      SCRATCH_DIR: ${SCRATCH_DIR:-/tmp/audio}
-      SCRATCH_CLEANUP_MINUTES: ${SCRATCH_CLEANUP_MINUTES:-120}
-      MIN_EMBED_SECONDS: ${MIN_EMBED_SECONDS:-1.0}
-      RABBITMQ_PREFETCH: ${RABBITMQ_PREFETCH_WORKERS:-1}
-    volumes:
-      - hf_home:/models/hf
-    networks:
-      audio_internal: {}
-      common_network: {}
-    devices:
-      - nvidia.com/gpu=0
-    healthcheck:
-      test:
-        - CMD
-        - python
-        - -c
-        - >-
-          import sys, urllib.request;
-          sys.exit(0 if urllib.request.urlopen(
-          'http://127.0.0.1:8000/health', timeout=5).status == 200 else 1)
-      interval: 20s
-      timeout: 10s
-      retries: 60
-      start_period: 120s
-
-  asr-worker:
-    build:
-      context: ../../src/audio/asr-worker
-    image: ${REGISTRY:?REGISTRY is required}/audio/asr-worker:${IMAGE_TAG:-latest}
-    container_name: audio-asr-worker
-    restart: unless-stopped
-    environment:
-      <<: *data-env
-      HF_TOKEN: ${HF_TOKEN:?HF_TOKEN is required}
-      HF_HOME: /models/hf
-      ASR_MODEL: ${ASR_MODEL:-nvidia/parakeet-tdt-0.6b-v3}
-      ASR_REVISION: ${ASR_REVISION:-541d1f99c6b0c3cd0b11a95167540bb8edefd82b}
-      DEVICE: ${DEVICE:-cuda}
-      GPU_LEASE_URL: redis://redis:6379
-      GPU_LEASE_TTL_MS: ${GPU_LEASE_TTL_MS:-30000}
-      STREAM_URL_BIND: ${STREAM_URL_BIND:-0.0.0.0:8020}
-      MAX_STREAM_SESSIONS: ${MAX_STREAM_SESSIONS:-1}
-      BATCH_MAX_TURNS: ${BATCH_MAX_TURNS:-8}
-      BATCH_MAX_SECONDS: ${BATCH_MAX_SECONDS:-60}
-      ASR_GPU_BATCH_SIZE: ${ASR_GPU_BATCH_SIZE:-8}
-      RABBITMQ_PREFETCH: ${RABBITMQ_PREFETCH_WORKERS:-1}
-    volumes:
-      - hf_home:/models/hf
-    networks:
-      audio_internal: {}
-      common_network: {}
-    devices:
-      - nvidia.com/gpu=0
-    healthcheck:
-      test:
-        - CMD
-        - python
-        - -c
-        - >-
-          import sys, urllib.request;
-          sys.exit(0 if urllib.request.urlopen(
-          'http://127.0.0.1:8020/health', timeout=5).status == 200 else 1)
-      interval: 15s
-      timeout: 10s
-      retries: 60
-      start_period: 120s
-    command:
-      [
-        "/srv/.venv/bin/uvicorn",
-        "app.main:app",
-        "--host",
-        "0.0.0.0",
-        "--port",
-        "8020",
-        "--ws",
-        "websockets-sansio",
-      ]

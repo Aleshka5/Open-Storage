@@ -29,9 +29,9 @@ The edge answers its own errors `{"error":{"code","message"}}`; the services ans
 
 | Call | Used for | Contract |
 |---|---|---|
-| `POST {LLM_BASE_URL}/chat/completions`, OpenAI-compatible | The answer in `chat` | Streams SSE deltas; a `429` is retried, other `4xx` ends the turn without saving a pair. `LLM_BASE_URL` is the LiteLLM router, `http://litellm-proxy-server:4000/v1` on `common_network` ([llm/init.md](../llm/init.md)); provider keys live at the router. No `llm_network` |
-| `POST ocr:8090/ocr` | Text from a rendered scan page | One image per call, `OCR_TIMEOUT` (120 s) |
-| `POST embedding:8091/embed`, `POST embedding:8091/embed/image` | Chunk and image vectors | Batch 16, dimension 768, `EMBEDDING_TIMEOUT` (30 s). `sha256` and the batch shape are the contracts in the old tree's `docs/internal-services.md` |
+| `POST {LLM_BASE_URL}/chat/completions`, OpenAI-compatible | The answer in `chat` | Streams SSE deltas; a `429` is retried, other `4xx` ends the turn without saving a pair. `LLM_BASE_URL` stays `http://litellm-proxy-server:4000/v1`. `chat` waits on `models_network` ([US-32](../user_stories/us-32-models-consumers/init.md)). Provider keys live at the router ([llm/init.md](../llm/init.md)). No `llm_network` |
+| `POST ocr:8090/ocr` | Text from a rendered scan page | One image per call, `OCR_TIMEOUT` (120 s). The host stays `ocr`. That name is not container `rag-ocr` ([ADR-0021](../../adrs/21-models-cutover.md)) |
+| `POST embedding:8091/embed`, `POST embedding:8091/embed/image` | Chunk and image vectors | Batch 16, dimension 768, `EMBEDDING_TIMEOUT` (30 s). The host stays `embedding`. That name is not container `rag-embedding` ([ADR-0021](../../adrs/21-models-cutover.md)). `sha256` and the batch shape are the contracts in the old tree's `docs/internal-services.md` |
 
 ## Network reach
 
@@ -41,5 +41,5 @@ The edge answers its own errors `{"error":{"code","message"}}`; the services ans
 | edge → `file-collector:8081`, `chat:8082`, `frontend:3000` | `rag_internal` |
 | file-collector, processor, deletion-worker, chat → `mongo`, `minio`, `rabbit` | `common_network` |
 | processor, deletion-worker, chat → `rag-qdrant:6333` | `rag_internal` |
-| processor → `embedding:8091`, `ocr:8090` | `rag_internal` |
-| chat → the model URL | egress, no bridge |
+| processor → `embedding:8091`, `ocr:8090`; chat → `embedding:8091` | `models_network`. Hosts `embedding` and `ocr` do not match containers `rag-embedding` and `rag-ocr` |
+| chat → `LLM_BASE_URL` | `models_network` when the host is `litellm-proxy-server`. The value is unchanged |
