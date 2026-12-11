@@ -12,7 +12,7 @@ A recording becomes a chronological chat of phrases. A voice note is recognized 
 | `frontend` | `frontend` | The Vite React UI, served by nginx. Shell and calls: [frontend/design.md](frontend/design.md). | Hold a session, call anything but its own origin |
 | `qdrant` | — | Qdrant `v1.13.4`, collection `audio_voices`. | Leave `audio_internal`, join `common_network` |
 
-`diarizer` consumes diarization and embedding messages. It writes `norm.wav`, speaker rows, and the note embedding. The speaker-embedding weights stay in that process. `asr-worker` consumes transcription messages and the note PCM stream. It writes phrase text. Neither serves a public route or reads an identity header. This compose does not start either container.
+`diarizer` consumes diarization and embedding messages. It writes `norm.wav`, speaker rows, and the note embedding. The speaker-embedding weights stay in that process. `asr-worker` consumes transcription messages and the note PCM stream. It writes phrase text ([utterance so far](adrs/1-voice-note-text-is-the-utterance.md)). Neither serves a public route or reads an identity header. This compose does not start either container.
 
 Endpoint behaviour is still owned by `../ASR-Service/docs/backend/audio-api/api.md`. This page does not copy it.
 
@@ -93,6 +93,7 @@ The legacy tree `../ASR-Service` is not rewritten. Rows below are what that tree
 | 5 | `deploy/docker-compose.yml`, service `config.py` | `S3_ACCESS_KEY` and `S3_SECRET_KEY` default to a well-known MinIO pair. `RABBITMQ_URL` defaults to a URL with `guest` userinfo | No credential default in committed files. Required keys are empty in `.env.example` and `make doctor` fails while they are empty |
 | 6 | `deploy/docker-compose.yml` | Volumes `qdrant_storage` and `hf_home` on the old compose project `audio` | Volume `audio_ns_qdrant`, started empty. This compose does not define `audio_ns_hf`. The old volumes are not mounted |
 | 7 | `docs/backend/audio-api/api.md` | Owns the endpoint table, including the pre-v1 header name | Not copied. `src/audio/audio-api/tests/test_api_contract.py` still reads this legacy file, because `docs/backend/audio-api/api.md` does not exist in this repository |
+| 8 | `docs/backend/asr-worker/api.md` | `partial` `text` is the current window, replaced in full | The frame is still one full `text`. The value is the utterance so far ([ADR](adrs/1-voice-note-text-is-the-utterance.md)). That legacy page is not copied and is not edited |
 
 The gateway compose joins `audio_network` as `external: true`, the same attachment as `rag_network` ([ADR-0011](../../adrs/11-gateway-joins-rag-network.md)).
 

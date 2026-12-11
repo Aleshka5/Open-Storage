@@ -45,7 +45,7 @@ def test_real_parakeet_transcribe_pcm():
     """Real model: synthetic input (a tone) does not crash and returns text+language.
 
     We do not check the text content (a tone is not speech) — only that the model loads and
-    returns the `(text, language)` structure without an exception.
+    returns `(text, language, words)` without an exception. Words may be empty for a tone.
     """
     from app.infrastructure.parakeet_model import ParakeetModel  # noqa: PLC0415
 
@@ -57,6 +57,7 @@ def test_real_parakeet_transcribe_pcm():
         use_fp16=True,
     )
     model.load()
-    text, language = model.transcribe_pcm(_sine_pcm(1.0))
+    text, language, words = model.transcribe_pcm(_sine_pcm(1.0))
     assert isinstance(text, str)
+    assert isinstance(words, list)
     assert language in (None, "ru", "en", "de", "es", "fr", "it")

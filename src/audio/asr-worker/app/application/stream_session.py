@@ -1,13 +1,20 @@
-"""Streaming recognition session (US-05): 10s-left + 2s-chunk + 2s-right buffer.
+"""Streaming recognition session: one PCM window, phrase text is the utterance so far.
 
 Pure logic without GPU/Mongo/WS — tested with synthetic data. The model port
-(`StreamModel`) transcribes a PCM window; the session owns the windows, `partial`
-every ~2 s, `final` on `stop`, monotonic `revision`/`end_ms` (ADR-003).
+(`StreamModel`) transcribes a PCM window and returns word times relative to that
+window. The session commits a word when its end is at or before the window end minus
+the 2 s right context and its start is at or after audio already committed. A
+committed word is not revised. `partial` and `final` `text` is the committed words
+plus the current right-edge hypothesis (one full string). `final` appends 2 s of
+silence, decodes that once, and commits every word that ends inside the real audio.
+The silence is not audio and does not change `end_ms`. An empty hypothesis does not
+clear committed text. Word times are mapped onto the session timeline by the window
+start: received bytes minus the real window length.
 
-Sizes (asr-worker/api.md): `partial` every 2 s, window 10 s left + 2 s chunk + 2 s
-right. Memory is O(window), not O(recording): after every step the consumed part is cut
-out of the buffer (see `_trim_consumed`). `end_ms` is derived from the **consumed** bytes
-(`consumed_bytes`), not from the buffer length, and only grows.
+Sizes: `partial` every 2 s, window 10 s left + 2 s chunk + 2 s right. PCM memory is
+O(window), not O(recording): after every step the consumed part is cut out of the
+buffer (see `_trim_consumed`). `end_ms` is derived from the **consumed** bytes
+(`consumed_bytes`), not from the buffer length, and only grows. `revision` only grows.
 """
 
 from __future__ import annotations
@@ -39,10 +46,16 @@ def _ms(n_bytes: int) -> int:
 
 
 class StreamModel(Protocol):
-    """Transcribes a PCM window into text (the implementation is Parakeet on GPU)."""
+    """Transcribes a PCM window (the implementation is Parakeet on GPU)."""
 
-    def transcribe_pcm(self, pcm: bytes) -> tuple[str, str | None]:
-        """Returns (text, language) for the given window. The text is full, not an increment."""
+    def transcribe_pcm(
+        self, pcm: bytes
+    ) -> tuple[str, str | None, list[tuple[str, int, int]]]:
+        """Returns `(text, language, words)` for this window.
+
+        `text` is the window hypothesis, not a delta. Each word is
+        `(token, start_ms, end_ms)` with times in milliseconds from the start of `pcm`.
+        """
 
 
 class StreamSession:
@@ -57,6 +70,10 @@ class StreamSession:
         self._last_end_ms = 0
         self._last_language: str | None = None
         self._since_last_partial_bytes = 0
+        # Words whose audio is already committed, in order. Not revised by a later window.
+        self._committed: list[str] = []
+        # End of the last committed word on the received-audio timeline (ms).
+        self._committed_until_ms = 0
         # Consumed (chunk-closed) bytes — the source of end_ms.
         self.consumed_bytes = 0
         # Dropped from the left of the buffer (trim) — the memory invariant tests check.
@@ -144,12 +161,7 @@ class StreamSession:
         # Trim BEFORE the model: the window is taken from the already trimmed buffer.
         self._trim_consumed()
         window = bytes(self._buf)
-        text, lang = self._model.transcribe_pcm(window)
-        self.model_calls += 1
-        if text.strip():
-            self._last_text = text.strip()
-        if lang:
-            self._last_language = lang
+        self._absorb(window, real_bytes=len(window), final=False)
         self._revision += 1
         self._since_last_partial_bytes = 0
         self._last_end_ms = self.end_ms
@@ -169,17 +181,15 @@ class StreamSession:
 
         `final` always gets its own, higher `revision`, even if the previous step already
         caught up with the received audio: the client tells "the last partial" and "final" apart
-        by revision (ADR-003), so the final pass never degenerates into a no-op. The model
-        sees the tail (≤ window), `end_ms` covers everything received; the buffer is released.
+        by revision, so the final pass never degenerates into a no-op. The model sees the
+        tail (≤ window) plus 2 s of silence so the tail can be committed. The silence does
+        not extend `end_ms`. `end_ms` covers everything received; the buffer is released.
         """
-        window = bytes(self._buf[-TRIM_KEEP_BYTES:])
-        if window:
-            text, lang = self._model.transcribe_pcm(window)
-            self.model_calls += 1
-            if text.strip():
-                self._last_text = text.strip()
-            if lang:
-                self._last_language = lang
+        real = bytes(self._buf[-TRIM_KEEP_BYTES:])
+        if real:
+            # The pad is the right context for the tail. It is not received audio.
+            pad = b"\x00" * (RIGHT_S * BYTES_PER_SEC)
+            self._absorb(real + pad, real_bytes=len(real), final=True)
         # The final covers everything received, including the look-ahead already read:
         # audio_ms at the final = the length of the recorded audio.
         if self.received_bytes > self.consumed_bytes:
@@ -189,3 +199,55 @@ class StreamSession:
         self._buf.clear()
         self._last_end_ms = max(self._last_end_ms, self.end_ms)
         return self._last_text, self._last_end_ms, self._revision, self._last_language
+
+    def _absorb(self, pcm: bytes, *, real_bytes: int, final: bool) -> None:
+        """Commit words on `pcm` and set `text` to the utterance so far.
+
+        `real_bytes` is the received audio inside `pcm` (the tail). On `final`, `pcm`
+        is that tail plus `RIGHT_S` of silence. Word times are relative to `pcm`.
+        The window starts at `received_bytes - real_bytes` on the session timeline.
+        """
+        text, lang, words = self._model.transcribe_pcm(pcm)
+        self.model_calls += 1
+        if lang:
+            self._last_language = lang
+        parsed = _parse_words(words)
+        if not parsed:
+            # No times: do not replace a committed phrase with this window's string.
+            # Before anything is committed, the window text is the whole phrase.
+            if not self._committed and text.strip():
+                self._last_text = text.strip()
+            return
+
+        window_start_ms = _ms(self.received_bytes - real_bytes)
+        # Last RIGHT_S of `pcm` is the right context (partial) or the silence pad (final).
+        commit_end_rel = _ms(len(pcm)) - RIGHT_S * 1000
+        hypothesis: list[str] = []
+        for token, start_ms, end_ms in parsed:
+            start_abs = window_start_ms + start_ms
+            end_abs = window_start_ms + end_ms
+            if start_abs < self._committed_until_ms:
+                continue
+            if end_ms <= commit_end_rel:
+                self._committed.append(token)
+                if end_abs > self._committed_until_ms:
+                    self._committed_until_ms = end_abs
+            elif not final:
+                hypothesis.append(token)
+        phrase = " ".join([*self._committed, *hypothesis]).strip()
+        if phrase:
+            self._last_text = phrase
+
+
+def _parse_words(words: list[tuple[str, int, int]] | None) -> list[tuple[str, int, int]]:
+    """`(token, start_ms, end_ms)` sorted by time. Empty tokens and inverted spans are dropped."""
+    parsed: list[tuple[str, int, int]] = []
+    for item in words or []:
+        token = str(item[0]).strip()
+        start_ms = int(item[1])
+        end_ms = int(item[2])
+        if not token or end_ms < start_ms:
+            continue
+        parsed.append((token, start_ms, end_ms))
+    parsed.sort(key=lambda w: (w[1], w[2]))
+    return parsed

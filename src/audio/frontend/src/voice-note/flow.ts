@@ -14,7 +14,8 @@ export interface VoiceNoteSocket {
 
 export interface VoiceNoteRecorder {
   start(onFrame: (pcm: ArrayBuffer) => void): Promise<void>;
-  stop(): void;
+  /** Resolves after any flushed PCM has been delivered to the frame callback. */
+  stop(): void | Promise<void>;
 }
 
 export interface VoiceNoteServerFrame {
@@ -56,8 +57,9 @@ export class VoiceNoteFlow {
 
   async stop(): Promise<void> {
     // Releasing the button → spinner, the socket is NOT closed (we wait for stopped/done).
-    this.recorder.stop();
+    // The recorder delivers any unfinished PCM to the socket before this returns.
     this.setState('finalizing');
+    await this.recorder.stop();
     this.socket.send(JSON.stringify({ type: 'stop' }));
   }
 

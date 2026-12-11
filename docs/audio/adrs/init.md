@@ -1,0 +1,1 @@
+- ([1-voice-note-text-is-the-utterance.md](1-voice-note-text-is-the-utterance.md)) - A voice note phrase `text` is the whole utterance so far. The PCM buffer stays one window.

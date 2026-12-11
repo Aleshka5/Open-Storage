@@ -22,6 +22,30 @@ logger = logging.getLogger(__name__)
 _BYTES_PER_MS = 32
 
 
+def word_times_from_hyp(hyp: object) -> list[tuple[str, int, int]]:
+    """`(token, start_ms, end_ms)` from `hyp.timestamp["word"]`. Empty when the hyp has none.
+
+    NeMo reports `start` and `end` in seconds. Times are converted to milliseconds.
+    """
+    timestamp = getattr(hyp, "timestamp", None)
+    if not isinstance(timestamp, dict):
+        return []
+    raw = timestamp.get("word") or []
+    words: list[tuple[str, int, int]] = []
+    for item in raw:
+        if not isinstance(item, dict):
+            continue
+        token = str(item.get("word") or "").strip()
+        start_s = item.get("start")
+        end_s = item.get("end")
+        if not token or start_s is None or end_s is None:
+            continue
+        words.append(
+            (token, int(round(float(start_s) * 1000)), int(round(float(end_s) * 1000)))
+        )
+    return words
+
+
 def window_byte_range(start_ms: int, end_ms: int) -> tuple[int, int]:
     """`(start_byte, num_bytes)` for the PCM window `[start_ms, end_ms)` without the WAV header.
 
@@ -156,21 +180,24 @@ class ParakeetModel:
                     language = getattr(hyp, "language", None)
         return TranscriptionOutput(texts=texts, language=language)
 
-    def transcribe_pcm(self, pcm: bytes) -> tuple[str, str | None]:
-        """Transcribes a continuous PCM buffer (16 kHz mono s16le) into full text.
+    def transcribe_pcm(self, pcm: bytes) -> tuple[str, str | None, list[tuple[str, int, int]]]:
+        """Transcribes one PCM window (16 kHz mono s16le) into text and word times.
 
-        Used by the note stream (US-05): the buffer grows and the text is overwritten.
+        Used by the note stream. The session owns which words are committed; this method
+        returns the window only. Word times are milliseconds from the start of `pcm`.
         The model detects the language (RU/EN), as with the offline batch.
         """
         if self._model is None:
             raise ModelLoadError("model is not loaded")
         if not pcm:
-            return "", None
+            return "", None, []
 
         import torch  # noqa: PLC0415
 
         audio = torch.frombuffer(bytearray(pcm), dtype=torch.int16).float() / 32768.0
-        hyp = self._model.transcribe([audio.to(self._model.device)])[0]
+        # `timestamps=True` fills `hyp.timestamp["word"]` ({word, start, end} in seconds)
+        # on NeMo builds that support it. A plain string hypothesis has no times.
+        hyp = self._model.transcribe([audio.to(self._model.device)], timestamps=True)[0]
         text = hyp.text if hasattr(hyp, "text") else str(hyp)
         language = getattr(hyp, "language", None)
-        return text.strip(), language
+        return text.strip(), language, word_times_from_hyp(hyp)

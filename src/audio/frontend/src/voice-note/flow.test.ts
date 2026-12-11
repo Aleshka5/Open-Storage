@@ -101,4 +101,48 @@ describe('VoiceNoteFlow', () => {
     emit(pcm);
     expect(sent).toContain(pcm);
   });
+
+  it('stop waits for the recorder flush and sends that PCM before the stop frame', async () => {
+    const { socket, sent } = fakeSocket();
+    let onFrame: ((pcm: ArrayBuffer) => void) | null = null;
+    const pcm = new Uint8Array(100).buffer;
+    let release: () => void = () => {};
+    const recorder: VoiceNoteRecorder = {
+      start: async (cb) => {
+        onFrame = cb;
+      },
+      stop: () =>
+        new Promise<void>((resolve) => {
+          release = () => {
+            onFrame?.(pcm);
+            resolve();
+          };
+        }),
+    };
+    const flow = new VoiceNoteFlow(socket, recorder, callbacks());
+    await flow.start('rec-1');
+
+    const stopped = flow.stop();
+    await Promise.resolve();
+    expect(sent).toEqual([]);
+
+    release();
+    expect(sent).toEqual([pcm]);
+    await stopped;
+    expect(sent).toEqual([pcm, JSON.stringify({ type: 'stop' })]);
+    expect(socket.close).not.toHaveBeenCalled();
+  });
+
+  it('stop still sends the stop frame when the flush has no PCM', async () => {
+    const { socket, sent } = fakeSocket();
+    const recorder: VoiceNoteRecorder = {
+      start: async () => {},
+      stop: async () => {},
+    };
+    const flow = new VoiceNoteFlow(socket, recorder, callbacks());
+    await flow.start('rec-1');
+
+    await flow.stop();
+    expect(sent).toEqual([JSON.stringify({ type: 'stop' })]);
+  });
 });

@@ -6,6 +6,7 @@ from typing import Any
 
 from app.application.ports.asr_model import AsrModel
 from app.application.ports.gpu_lease import LeaseDenied
+from app.application.stream_session import BYTES_PER_SEC, RIGHT_S
 from app.domain.transcription import Phrase, TranscriptionOutput
 
 
@@ -178,17 +179,56 @@ def oom_model() -> AsrModel:
     return _Model()
 
 
-class StreamFakeModel:
-    """StreamModel fake: the text grows with the call count, revision is tracked outside."""
+def derive_window_words(text: str, pcm: bytes) -> list[tuple[str, int, int]]:
+    """Place `text.split()` in fixed `RIGHT_S` slots from the start of `pcm`.
 
-    def __init__(self, texts=None):
+    Token i occupies `[i * RIGHT_S, (i + 1) * RIGHT_S)` in milliseconds, clipped to
+    the window. A token that would start at or after the window is omitted. Slots
+    do not move when a later call sees a longer buffer, so a word already committed
+    is the same span and is not appended again. The last `RIGHT_S` of a partial
+    stays the right edge; on `final` that same span ends inside the real audio
+    because the extra `RIGHT_S` is the silence pad.
+    """
+    tokens = text.split()
+    if not tokens or not pcm:
+        return []
+    duration_ms = len(pcm) * 1000 // BYTES_PER_SEC
+    if duration_ms <= 0:
+        return []
+    slot_ms = RIGHT_S * 1000
+    words: list[tuple[str, int, int]] = []
+    for i, token in enumerate(tokens):
+        start = i * slot_ms
+        if start >= duration_ms:
+            break
+        end = min(duration_ms, start + slot_ms)
+        words.append((token, start, end))
+    return words
+
+
+class StreamFakeModel:
+    """StreamModel fake: the text grows with the call count, revision is tracked outside.
+
+    `words`, when passed, is one list of `(token, start_ms, end_ms)` per call, times
+    relative to that call's PCM. When it is omitted, words are derived from the text
+    by `derive_window_words`.
+    """
+
+    def __init__(self, texts=None, words=None):
         self._texts = list(texts or ["hello", "hello world"])
+        self._words = words
         self.calls = 0
 
     def transcribe_pcm(self, pcm: bytes):
         self.calls += 1
         idx = min(self.calls - 1, len(self._texts) - 1)
-        return self._texts[idx], "ru"
+        text = self._texts[idx]
+        if self._words is None:
+            word_list = derive_window_words(text, pcm)
+        else:
+            widx = min(self.calls - 1, len(self._words) - 1)
+            word_list = list(self._words[widx])
+        return text, "ru", word_list
 
 
 class StreamFakeRepo:
