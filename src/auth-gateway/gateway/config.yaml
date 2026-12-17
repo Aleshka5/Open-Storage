@@ -45,8 +45,9 @@ upstreams:
   audio_web: "frontend:80"
   demo: "demo:80"
   grafana: "grafana:3000"
-  # Container name on models_network. DNS name is the container name (US-26).
-  switch: "switch:8095"
+  # Host unit switch.service owns :8095. The container name does not resolve.
+  # host.containers.internal is black-holed on this rootless podman; the LAN address answers.
+  switch: "192.168.1.102:8095"
   litellm: "litellm-proxy-server:4000"
 
 # The owl's model, OpenAI-compatible. Optional as a whole: an incomplete block

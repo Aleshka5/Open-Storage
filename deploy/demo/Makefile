@@ -5,7 +5,7 @@ include ../../scripts/engine.mk
 COMPOSE ?= $(ENGINE) compose -f docker-compose.yaml
 
 SERVICES = frontend
-REQUIRED_ENV = REGISTRY
+REQUIRED_ENV = REGISTRY LLM_API_KEY
 BUILT_SERVICES = frontend
 IMAGE_REPOS = demo/frontend
 

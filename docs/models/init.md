@@ -1,6 +1,6 @@
 # models
 
-Every models container joins `models_network`. A models container joins `common_network` only to reach a common data service it already calls. `litellm-proxy-server` joins it for `db_litellm` in the common Postgres. `audio-diarizer` and `asr-worker` join it for `mongo`, `minio`, `rabbit`, and `redis`. `qwen4`, `ocr`, `embedding`, `qwen-inference`, and `switch` do not call one, so they stay on `models_network` only. The decision is [ADR-0021](../../adrs/21-models-cutover.md). The namespace contract is [US-26](../user_stories/us-26-models-namespace/init.md) and [ADR-0020](../../adrs/20-models-namespace.md). This page does not copy their runtime behaviour.
+Every models container joins `models_network`. A models container joins `common_network` only to reach a common data service it already calls. `litellm-proxy-server` joins it for `db_litellm` in the common Postgres. `audio-diarizer` and `asr-worker` join it for `mongo`, `minio`, `rabbit`, and `redis`. `qwen4`, `ocr`, `embedding`, `qwen-inference`, `clef2`, and `switch` do not call one, so they stay on `models_network` only. The decision is [ADR-0021](../../adrs/21-models-cutover.md). The namespace contract is [US-26](../user_stories/us-26-models-namespace/init.md) and [ADR-0020](../../adrs/20-models-namespace.md). This page does not copy their runtime behaviour.
 
 `deploy/models/docker-compose.yaml` starts container `switch` and container `litellm-proxy-server`. Switch does not start or stop LiteLLM. The catalogue [services.yaml](../../deploy/models/services.yaml) defines inference runtimes only. Switch inserts each new inference row as `off`. `make up` does not start an inference runtime. The first start is [US-33](../user_stories/us-33-models-admin/init.md).
 
@@ -22,6 +22,7 @@ Every models container joins `models_network`. A models container joins `common_
 | `diarizer` | `audio-diarizer` | `cpu`, `gpu` | [audio](../audio/init.md). The speaker embedder stays in this process. No consumer DNS; the name stays `audio-diarizer`. `models_network` and `common_network`. CPU sets `DEVICE=cpu` and `ALLOW_CPU_MODELS=true` and passes no GPU device |
 | `asr-worker` | `asr-worker` | `cpu`, `gpu` | [audio](../audio/init.md). DNS on `models_network` is this container name. `models_network` and `common_network`. CPU sets `DEVICE=cpu` and `ALLOW_CPU_MODELS=true` and passes no GPU device |
 | `image` | `qwen-inference` | `gpu` | [image](../image/init.md). Monolith only: [ADR-0022](../../adrs/22-image-monolith-only.md) |
+| `clef2` | `clef2` | `gpu` | Clef-2 decision model (Qwen4-35B-A3B hybrid, GGUF Q4_K_M + mmproj BF16, llama.cpp master with `clef2` arch), `POST /v1/systemone`. `models_network` only. `gpu` only while `qwen4` is `off`. Consumer: `demo` ([demo](../demo/init.md)). [ADR-0026](../../adrs/26-clef2-runtime-and-demo.md) |
 
 The catalogue omits `litellm-proxy`, `qwen38`, `image-vae`, and `image-dit`. `litellm-proxy-server` is the compose service in the same file as Switch. It joins `models_network` and `common_network` for `db_litellm`. [llm](../llm/init.md).
 
@@ -44,6 +45,7 @@ flowchart TB
     DI["audio-diarizer"]
     ASR["asr-worker"]
     QI["qwen-inference"]
+    C2["clef2"]
   end
   subgraph CN["common_network"]
     PG["postgres"]
@@ -67,4 +69,5 @@ flowchart TB
   SW -.-> DI
   SW -.-> ASR
   SW -.-> QI
+  SW -.-> C2
 ```

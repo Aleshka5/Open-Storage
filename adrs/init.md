@@ -22,4 +22,5 @@
 - ([22-image-monolith-only.md](22-image-monolith-only.md)) - Image generation in `models` is catalogue id `image` / `qwen-inference` only; `qwen-embed` is not a runtime.
 - ([23-cuda-image-tag.md](23-cuda-image-tag.md)) - `rag/ocr` and `rag/embedding` publish the Dockerfile `cuda` target as `YYYY-MM-DD-cuda` and `latest-cuda`. The unsuffixed tag stays [ADR-0010](10-published-images.md).
 - ([24-storage-rag-one-key.md](24-storage-rag-one-key.md)) - Open Storage and RAG share the UUID in `users/{uuid}/`. The app joins `rag_network` and sends that UUID as `X-Auth-Subject`.
-
+- ([25-huihui-qwen4-q4-xl.md](25-huihui-qwen4-q4-xl.md)) - `qwen4` loads Huihui `UD-Q4_K_XL` and `mmproj-BF16` from `HuiHui-qwen4/model_q4_xl`. Serving flags stay [ADR-0018](18-qwen4-context-and-kv.md).
+- ([26-clef2-runtime-and-demo.md](26-clef2-runtime-and-demo.md)) - `clef2` is the Clef-2 decision-model runtime (llama.cpp master, Q4_K_M + mmproj, `gpu` only while `qwen4` is `off`) and `demo.filenkov.store` is its page; supersedes [ADR-0014](14-demo-namespace.md) for the page.

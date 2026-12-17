@@ -32,7 +32,7 @@ services:
     consumers: ["gateway", "rag chat"]
     notes:
       - "llama.cpp server-cuda12, not vLLM. Flags and the 28861 MiB measurement are owned by the llm page and ADR-0018."
-      - "RAM claim is the 11.52 GB n-gram table, not a measured RSS."
+      - "RAM claim is the n-gram shard (10.73 GiB), not a measured RSS."
       - "no CPU profile: the detached compose requested the GPU and -ngl -1"
     health: {url: "http://qwen4:4001/health", timeout_s: 5}
     profiles:
@@ -43,9 +43,9 @@ services:
         volumes: ["/media/aleksey/HardDisk/gguf_models:/models:ro"]
         command:
           - "--model"
-          - "/models/Qwen4-35B-A3B/UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf"
+          - "/models/HuiHui-qwen4/model_q4_xl/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf"
           - "--mmproj"
-          - "/models/Qwen4-35B-A3B/mmproj-F16.gguf"
+          - "/models/HuiHui-qwen4/model_q4_xl/mmproj-BF16.gguf"
           - "--override-tensor"
           - "per_layer_token_embd=CPU"
           - "--ctx-size"
@@ -67,7 +67,7 @@ services:
           - "-ngl"
           - "-1"
           - "--jinja"
-        claim: {ram_mib: 11796, vram_mib: 28861}
+        claim: {ram_mib: 10987, vram_mib: 28861}
         startup_timeout_s: 240
 
   - id: ocr
@@ -385,3 +385,53 @@ services:
         vram_per_reference_mib: 1024
         startup_timeout_s: 600
         stop_grace_s: 60
+
+  - id: clef2
+    title: "Clef-2 decision model (Qwen4-35B-A3B hybrid, llama.cpp)"
+    kind: clef2
+    container_name: clef2
+    preemptible: true
+    consumers: ["demo"]
+    notes:
+      - "Clef-2 is a decision model, not chat: POST /v1/systemone returns probabilities for choice/noul/score questions. No text generation."
+      - "llama.cpp master with the clef2 architecture (PR #34533), image registry.filenkov.store/models/llama-cpp-clef2:latest. The ghcr tag predates clef2."
+      - "Weights from ggml-org/Clef-2-GGUF: Q4_K_M 33.0 GB + mmproj BF16 0.9 GB, bind /models:ro."
+      - "gpu only while qwen4 is off: qwen4 claims 28861 MiB and is not preemptible; admission refuses the pair with 409."
+      - "measured on the card: 30906 MiB VRAM, container RSS 5.9 GiB; claim vram 30720, ram 8192."
+      - "Health is 127.0.0.1:14002 (/health on the llama.cpp server). No CPU profile."
+    health: {url: "http://127.0.0.1:14002/health", timeout_s: 10}
+    profiles:
+      gpu:
+        image: registry.filenkov.store/models/llama-cpp-clef2:latest
+        networks: [models_network]
+        ports: ["127.0.0.1:14002:8092"]
+        devices: ["nvidia.com/gpu=all"]
+        volumes: ["/media/aleksey/HardDisk/gguf_models:/models:ro"]
+        command:
+          - "--model"
+          - "/models/Cloudflare/Clef2/Clef-2-Q4_K_M.gguf"
+          - "--mmproj"
+          - "/models/Cloudflare/Clef2/mmproj-Clef-2-BF16.gguf"
+          - "--host"
+          - "0.0.0.0"
+          - "--port"
+          - "8092"
+          - "--api-key"
+          - "${LLM_API_KEY}"
+          - "-ngl"
+          - "-1"
+          - "-c"
+          - "32768"
+          - "-b"
+          - "32768"
+          - "-ub"
+          - "32768"
+          - "-fa"
+          - "on"
+          - "-ctk"
+          - "q8_0"
+          - "-ctv"
+          - "q8_0"
+        claim: {ram_mib: 8192, vram_mib: 30720}
+        startup_timeout_s: 600
+        stop_grace_s: 30

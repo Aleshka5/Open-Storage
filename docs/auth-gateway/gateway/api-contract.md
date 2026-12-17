@@ -185,7 +185,7 @@ Nothing is stored between requests: no history, no session state. A signed-in ca
 
 ### `GET /api/services`, `GET|POST|PUT|DELETE /api/services/**`
 
-Proxied to the `switch` upstream. The gateway injects `X-Service-Token: <SWITCH_TOKEN>` as a request header; a client-supplied value is replaced, never merged. `GET /api/services` is `session`; the rest is `admin`. Switch is reached by DNS as `switch:8095` on `models_network` ([US-26](../../user_stories/us-26-models-namespace/init.md)).
+Proxied to the `switch` upstream. The gateway injects `X-Service-Token: <SWITCH_TOKEN>` as a request header; a client-supplied value is replaced, never merged. `GET /api/services` is `session`; the rest is `admin`. Switch is reached at `192.168.1.102:8095`. The address is owned by [upstreams](../external-contracts/upstreams.md).
 
 ### Product hosts
 

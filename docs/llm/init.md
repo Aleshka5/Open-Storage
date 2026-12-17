@@ -14,18 +14,17 @@ Consumers keep `litellm-proxy-server:4000`. The gateway's owl chat and `rag` `ch
 
 The quant, the serving flags, and `db_litellm` stay recorded here. This compose does not run the server or the router.
 
-`Qwen4-35B-A3B`, quant `UD-Q4_K_M` from `unsloth/Qwen4-35B-A3B-GGUF`, Apache-2.0. A vision MoE: 35B parameters with 3B active. The swap is [ADR-0017](../../adrs/17-qwen4-replaces-qwen38.md).
+`Qwen4-35B-A3B`, quant `UD-Q4_K_XL` from `huihui-ai/Huihui-Qwen4-35B-A3B-abliterated-GGUF`. A vision MoE: 35B parameters with 3B active. The original swap is [ADR-0017](../../adrs/17-qwen4-replaces-qwen38.md). The live weights are [ADR-0025](../../adrs/25-huihui-qwen4-q4-xl.md).
 
-A Qwen4 quant in that repository is two shards. Shard 1 of 2 holds the model, 23.66 GB. Shard 2 of 2 holds only the per-layer n-gram table (`per_layer_token_embd`, 128 x 160 M), 11.52 GB, and the `engram/` directory holds that same table at other precisions. `Qwen4-35B-A3B-engram-IQ4_NL.gguf_file` is the table the quant already ships, saved as slot 2 of 2 under the quant's file name.
+A Qwen4 quant in this repository is two shards. Shard 1 of 2 holds the model, 23.03 GiB. Shard 2 of 2 holds only the per-layer n-gram table (`per_layer_token_embd`), 10.73 GiB.
 
 | File | Size | Role |
 |---|---|---|
-| `UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf` | 23.66 GB | weights, on the card |
-| `UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00002-of-00002.gguf` | 11.52 GB | n-gram table, in system RAM |
-| `mmproj-F16.gguf` | 0.90 GB | vision projector |
-| `MTP/mtp-Qwen4-35B-A3B-Q8_0.gguf` | 2.01 GB | MTP draft, on disk, not loaded |
+| `HuiHui-qwen4/model_q4_xl/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf` | 23.03 GiB | weights, on the card |
+| `HuiHui-qwen4/model_q4_xl/Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf` | 10.73 GiB | n-gram table, in system RAM |
+| `HuiHui-qwen4/model_q4_xl/mmproj-BF16.gguf` | 0.84 GiB | vision projector |
 
-`--override-tensor per_layer_token_embd=CPU` keeps the table out of VRAM: the card holds 23.66 GB of weights plus KV cache, not 35.18 GB. Moving the table to RAM costs host RAM, not throughput, because it is read per token.
+`--override-tensor per_layer_token_embd=CPU` keeps the table out of VRAM: the card holds the 23.03 GiB weight shard plus KV cache. Moving the table to RAM costs host RAM, not throughput, because it is read per token.
 
 The serving flags are [ADR-0018](../../adrs/18-qwen4-context-and-kv.md): 524288 context, `--parallel 1`, `-fa on`, `-ctk q4_0 -ctv q4_0`. The hybrid architecture puts attention in 10 of 41 layers, so the KV cache costs 5 KiB per token at `q4_0` and the whole 524288 depth takes 2.7 GB. That configuration uses 28861 MiB of the card and answers at about 30 t/s.
 
@@ -33,7 +32,7 @@ The serving flags are [ADR-0018](../../adrs/18-qwen4-context-and-kv.md): 524288 
 
 The router holds keep-alive connections to `qwen4:4001` and does not re-resolve the name when the server is recreated: restart `litellm-proxy-server` after any `qwen4` recreation, or every completion fails with a 500 `Connection error` while the server is healthy. The failure and its diagnosis are in [ADR-0018](../../adrs/18-qwen4-context-and-kv.md). This compose does not start either process.
 
-The server serves text and images. The vision projector is `mmproj-F16.gguf`, a `qwen3vl_merger` CLIP encoder with 27 blocks and 768 px input; there is no audio encoder, so speech needs the `audio` namespace's ASR in front of it. Video is sent as `video_url` in the API and has no separate encoder: the request carries frames. `--image-max-tokens` is unset, so an image is capped at 2116 tokens, below the 4096 the model supports.
+The server serves text and images. The vision projector is `mmproj-BF16.gguf`. There is no audio encoder, so speech needs the `audio` namespace's ASR in front of it. Video is sent as `video_url` in the API and has no separate encoder: the request carries frames. `--image-max-tokens` is unset, so an image is capped at 2116 tokens, below the 4096 the model supports.
 
 [config.yaml](../../deploy/llm/config.yaml) remains beside the compose file. This compose does not mount it. It maps a public model name to a server and names `qwen4:4001`. `qwen3.6` names `qwen36:4002`; no such container is defined in this file.
 

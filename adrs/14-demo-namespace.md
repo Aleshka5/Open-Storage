@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted
+Superseded for the page by [ADR-0026](26-clef2-runtime-and-demo.md). The namespace, the network, the container and the host policy still hold; the infra map page is gone.
 
 ## Decision
 

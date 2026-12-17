@@ -25,7 +25,7 @@ Every host on `filenkov.store` enters through the proxy. The gateway authenticat
     - Description: The image product. `qwen-image` is the only inbound path and joins `image_network`. Mongo, MinIO and RabbitMQ are the [common](common/init.md) services. The client hop is [US-32](user_stories/us-32-models-consumers/init.md). This compose does not start `qwen-inference`. Switch does ([models](models/init.md)).
     - Detail inside the block: [image/init.md](image/init.md). The gateway is [gateway](auth-gateway/gateway/init.md).
  - demo: frontend
-    - Description: The infrastructure map. One static page on `demo_network`. The gateway is the only inbound path.
+    - Description: The Clef-2 decision demo page. One static page on `demo_network` and `models_network` (a client of `clef2`). The gateway is the only inbound path.
     - Detail inside the block: [demo/init.md](demo/init.md).
  - llm: no process in this compose
     - Description: Router behaviour stays [llm/init.md](llm/init.md). `qwen4` is a catalogue runtime. `litellm-proxy-server` is the [models](models/init.md) compose. Callers reach `litellm-proxy-server:4000` on `models_network` and wait ([US-32](user_stories/us-32-models-consumers/init.md)).
@@ -50,7 +50,7 @@ flowchart TB
   RG["rag:<br/>rag-edge and the stack behind it"]
   AU["audio:<br/>audio-api, frontend, qdrant"]
   IM(["image:<br/>qwen-image, qimg-processor, qimg-orchestrator"])
-  DM["demo:<br/>frontend"]
+  DM(["demo:<br/>frontend"])
   LM["llm:<br/>no process in this compose"]
   CM["common:<br/>postgres, redis, minio, rabbitmq, mongo"]
   HM("hermes<br/>host 127.0.0.1:9119<br/>no SSO, LAN only")
@@ -65,6 +65,7 @@ flowchart TB
   AG -->|"audio host, audio-api:8000 and frontend:80"| AU
   AG -->|"image host, qwen-image:8000"| IM
   AG -->|"demo host, demo:80"| DM
+  DM -.->|"clef2:8092 /api/systemone"| MD
   OS -->|"SQL :5432, redis :6379, S3 :9000"| CM
   RG -->|"mongo, minio, rabbit"| CM
   AU -->|"mongo, minio, rabbit"| CM
@@ -95,7 +96,7 @@ Upstream names, hosts and per-host policy rows are owned by ([upstreams](auth-ga
 ## Where a request goes
 
 1. Proxy terminates TLS and sets HSTS. It does not use one backend. The classes are in [deploy/auth-gateway/Caddyfile](../deploy/auth-gateway/Caddyfile):
-   - `filenkov.store`, `storage.`, `image.`, `rag.`, `audio.`, `observer.`, `id.`, `demo.` → `127.0.0.1:8083`. `id.` is public ([ADR-0013](auth-gateway/adrs/13-idp-host-public.md)). `demo.` is the infrastructure map ([demo/init.md](demo/init.md))
+   - `filenkov.store`, `storage.`, `image.`, `rag.`, `audio.`, `observer.`, `id.`, `demo.` → `127.0.0.1:8083`. `id.` is public ([ADR-0013](auth-gateway/adrs/13-idp-host-public.md)). `demo.` is the Clef-2 demo page ([demo/init.md](demo/init.md))
    - `meet.filenkov.store` → `127.0.0.1:8000`, no SSO and not the gateway, LAN / WireGuard only
    - `hermes.` → `127.0.0.1:9119`, `lite-llm.` → `127.0.0.1:4000` (published by the [models](models/init.md) compose; router behaviour is [llm/init.md](llm/init.md))
 2. When the request reaches the gateway, it matches host, then path, then method. First match wins. Each host has exactly one `/**`, last.
